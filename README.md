@@ -15,6 +15,15 @@ make test && make eval
 make record-examples          # requires API key → examples/*.md
 ```
 
+**Live web chat** (Cursor **publish-app** → `web/` folder):
+
+```bash
+pip install -e .              # Python agent + data
+cd web && npm install && npm run dev   # http://127.0.0.1:43123
+```
+
+Set `GEMINI_API_KEY` locally and as an **app secret** when you publish.
+
 ## Architecture
 
 ```mermaid
