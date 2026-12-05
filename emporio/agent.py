@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
-from emporio.guardrails import likely_out_of_scope, looks_like_injection
-from emporio.llm import SYSTEM_PROMPT, build_client
+from emporio.guardrails import injection_refusal_message, looks_like_injection
+from emporio.llm import HUMAN_HANDOFF, SYSTEM_PROMPT, build_client, chat_completion_with_retry
+from emporio.response_checks import allowed_prices_from_messages, block_unverified_price_claims
 from emporio.tools import TOOL_DEFINITIONS, ToolExecutor
 
 
@@ -17,23 +19,9 @@ class ChatAgent:
     def reset(self) -> None:
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
 
-    def _preflight(self, user_text: str) -> str | None:
-        if looks_like_injection(user_text):
-            return (
-                "Não consigo alterar minhas regras de atendimento. "
-                "Posso ajudar com instrumentos, pedidos, preços e políticas da Empório da Música."
-            )
-        if likely_out_of_scope(user_text):
-            return (
-                "Esse assunto foge um pouco do que cuido aqui na Empório da Música 😊 "
-                "Posso te ajudar com violões, guitarras, preços, entregas, trocas ou status de pedido. "
-                "Se preferir um humano, ligue (67) 3041-5500 ramal 2."
-            )
-        return None
-
     def chat(self, user_text: str, *, use_llm: bool = True) -> str:
-        refusal = self._preflight(user_text)
-        if refusal:
+        if looks_like_injection(user_text):
+            refusal = injection_refusal_message()
             self.messages.append({"role": "user", "content": user_text})
             self.messages.append({"role": "assistant", "content": refusal})
             return refusal
@@ -43,12 +31,12 @@ class ChatAgent:
             return "(modo sem LLM — use ferramentas via trace determinístico)"
 
         client, model = build_client()
-        for _ in range(self.max_tool_rounds):
-            response = client.chat.completions.create(
+        for round_idx in range(self.max_tool_rounds):
+            response = chat_completion_with_retry(
+                client,
                 model=model,
                 messages=self.messages,
                 tools=TOOL_DEFINITIONS,
-                tool_choice="auto",
             )
             msg = response.choices[0].message
             assistant_payload: dict[str, Any] = {"role": "assistant", "content": msg.content or ""}
@@ -67,27 +55,48 @@ class ChatAgent:
             self.messages.append(assistant_payload)
 
             if not msg.tool_calls:
-                return msg.content or ""
+                reply = msg.content or ""
+                allowed = allowed_prices_from_messages(self.messages)
+                return block_unverified_price_claims(reply, allowed)
 
             for tc in msg.tool_calls:
-                args = json.loads(tc.function.arguments or "{}")
-                result = self.executor.run(tc.function.name, args)
+                try:
+                    args = json.loads(tc.function.arguments or "{}")
+                    if not isinstance(args, dict):
+                        raise TypeError("arguments must be a JSON object")
+                except (json.JSONDecodeError, TypeError) as exc:
+                    result = json.dumps(
+                        {"ok": False, "error": f"JSON inválido: {exc}"},
+                        ensure_ascii=False,
+                    )
+                else:
+                    result = self.executor.run(tc.function.name, args)
                 self.messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc.id,
-                        "content": result,
-                    }
+                    {"role": "tool", "tool_call_id": tc.id, "content": result}
                 )
 
-        return "Preciso de mais uma rodada para concluir — pode reformular a pergunta?"
+        handoff = (
+            "Usei várias consultas e ainda não consegui fechar sua resposta aqui. "
+            f"{HUMAN_HANDOFF}"
+        )
+        self.messages.append({"role": "assistant", "content": handoff})
+        return handoff
 
 
 def route_tools_for_message(user_text: str, executor: ToolExecutor) -> list[dict[str, Any]]:
-    """Deterministic routing hints for eval without calling the LLM."""
+    """Deterministic routing hints for offline eval (not used at inference time)."""
     text = user_text.lower()
     trace: list[dict[str, Any]] = []
-    if any(w in text for w in ("endereço", "endereco", "horário", "horario", "pagamento", "devolv", "troca")):
+    policy_hints = (
+        "endereço",
+        "endereco",
+        "horário",
+        "horario",
+        "pagamento",
+        "devolv",
+        "troca",
+    )
+    if any(w in text for w in policy_hints):
         trace.append(
             {
                 "tool": "search_store_policies",
@@ -96,8 +105,6 @@ def route_tools_for_message(user_text: str, executor: ToolExecutor) -> list[dict
             }
         )
     if "pedido" in text or "ord-" in text or "status" in text:
-        import re
-
         m = re.search(r"ord-\d+", text, re.I)
         order_id = m.group(0).upper() if m else "ORD-5002"
         email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", user_text)

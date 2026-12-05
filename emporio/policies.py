@@ -27,7 +27,11 @@ def _split_sections(markdown: str) -> list[tuple[str, str]]:
     return sections
 
 
-def search_policies(query: str, markdown: str | None = None, top_k: int = 2) -> list[dict[str, str]]:
+def search_policies(
+    query: str,
+    markdown: str | None = None,
+    top_k: int = 2,
+) -> list[dict[str, str]]:
     """Lightweight lexical retrieval with section titles for citation."""
     text = markdown or load_policy_text()
     sections = _split_sections(text)
