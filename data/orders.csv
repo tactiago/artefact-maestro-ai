@@ -1,0 +1,6 @@
+order_id,customer_id,order_date,status,sku,quantity,line_total_brl
+ORD-5001,CUST-1001,2025-11-20,entregue,VIOL-003,1,1899.0
+ORD-5002,CUST-1002,2025-11-28,em_transporte,GUIT-001,1,1299.0
+ORD-5003,CUST-1003,2025-12-01,processando,TECL-001,1,1199.0
+ORD-5004,CUST-1001,2025-10-05,cancelado,ACC-CAB-01,2,79.8
+ORD-5005,CUST-1004,2025-11-15,aguardando_retirada,VIOL-005,1,799.9

@@ -1,0 +1,4 @@
+promo_id,title,start_date,end_date,discount_percent,categories
+PROMO-BF,Black Friday Instrumentos,2025-11-20,2025-11-30,15,"violão,guitarra"
+PROMO-NAT,Natal Teclados,2025-12-01,2025-12-24,10,teclado
+PROMO-ACC,Acessórios 20%,2025-12-01,2025-12-31,20,acessório

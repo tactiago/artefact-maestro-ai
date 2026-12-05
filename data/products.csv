@@ -1,0 +1,41 @@
+sku,name,category,brand,price_brl,stock_qty,description
+VIOL-001,Violão Giannini N-10 Clássico,violão,Giannini,549.9,8,"Nylon, ideal para iniciantes."
+VIOL-002,Violão Michael VM19F Folk,violão,Michael,699.0,5,"Aço, tampo em spruce."
+VIOL-003,Violão Takamine GD20-NS,violão,Takamine,1899.0,3,Dreadnought com tampo em spruce.
+VIOL-004,Violão Strinberg SD200,violão,Strinberg,459.0,0,Esgotado — previsão de reposição em 15 dias.
+VIOL-005,Violão Tagima Memphis MD18,violão,Tagima,799.9,12,Corpo em mogno.
+VIOL-006,Violão Yamaha C40,violão,Yamaha,949.0,6,Clássico para estudo.
+VIOL-007,Violão Giannini GW11-CE,violão,Giannini,620.0,4,Cutaway com captação.
+VIOL-008,Violão Rozini RX 201,violão,Rozini,850.0,2,Violão de fingering.
+GUIT-001,Guitarra Tagima TG-530,guitarra,Tagima,1299.0,7,Strato HH.
+GUIT-002,Guitarra Giannini G100 HSS,guitarra,Giannini,990.0,4,Iniciante.
+GUIT-003,Guitarra Fender Player Stratocaster,guitarra,Fender,8990.0,1,Importada.
+BAIX-001,Baixo Tagima Millenium 4,baixo,Tagima,1599.0,5,4 cordas.
+BAIX-002,Baixo Michael BMM5,baixo,Michael,1890.0,2,5 cordas ativo.
+TECL-001,Teclado Casio CT-S200,teclado,Casio,1199.0,9,61 teclas.
+TECL-002,Teclado Yamaha PSR-E373,teclado,Yamaha,2499.0,3,Com acompanhamentos.
+TECL-003,Teclado Roland GO:Keys,teclado,Roland,3290.0,2,Bluetooth.
+DRUM-001,Bateria Pearl Roadshow,bateria,Pearl,4490.0,2,Kit completo com pratos.
+DRUM-002,Caixa Ludwig Breakbeats,bateria,Ludwig,3890.0,1,Kit compacto.
+ACC-CAB-01,Cabo P10 3m,acessório,Hayonik,39.9,50,Instrumento.
+ACC-PAL-01,Palheta Dunlop 0.73 (12un),acessório,Dunlop,24.9,100,
+ACC-COR-01,Correia Couro Preta,acessório,Giannini,89.9,30,
+X00-GEN,Item genérico baixo 1,baixo,Genérico,199.0,0,
+X01-GEN,Item genérico baixo 2,baixo,Genérico,249.0,1,
+X02-GEN,Item genérico baixo 3,baixo,Genérico,299.0,2,
+X10-GEN,Item genérico teclado 1,teclado,Genérico,299.0,0,
+X11-GEN,Item genérico teclado 2,teclado,Genérico,349.0,1,
+X12-GEN,Item genérico teclado 3,teclado,Genérico,399.0,2,
+X20-GEN,Item genérico bateria 1,bateria,Genérico,399.0,0,
+X21-GEN,Item genérico bateria 2,bateria,Genérico,449.0,1,
+X22-GEN,Item genérico bateria 3,bateria,Genérico,499.0,2,
+X30-GEN,Item genérico acessório 1,acessório,Genérico,499.0,0,
+X31-GEN,Item genérico acessório 2,acessório,Genérico,549.0,1,
+X32-GEN,Item genérico acessório 3,acessório,Genérico,599.0,2,
+VIOL-009,Violão Harmonics GVA-110,violão,Harmonics,399.0,15,
+VIOL-010,Violão PHX VS-20,violão,PHX,329.9,20,
+VIOL-011,Violão Crafter D-7/NC,violão,Crafter,990.0,0,
+VIOL-012,Violão Eagle DMR-215,violão,Eagle,759.0,6,
+GUIT-004,Guitarra Strinberg STS100,guitarra,Strinberg,749.0,8,
+GUIT-005,Guitarra Squier Affinity Tele,guitarra,Squier,2199.0,3,
+GUIT-006,Guitarra Ibanez GRX40,guitarra,Ibanez,1699.0,5,

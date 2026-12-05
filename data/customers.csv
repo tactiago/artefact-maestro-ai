@@ -1,0 +1,6 @@
+customer_id,name,email,cpf,phone
+CUST-1001,Ana Paula Silva,ana.paula@email.com,12345678901,11987654321
+CUST-1002,Bruno Costa,bruno.costa@email.com,98765432100,67999887766
+CUST-1003,Carla Mendes,carla.m@email.com,11122233344,67991234567
+CUST-1004,Diego Alves,diego.alves@email.com,55566677788,67990001122
+CUST-1005,Fernanda Rocha,fernanda.r@email.com,99988877766,67998877665
