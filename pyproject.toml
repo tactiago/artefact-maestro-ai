@@ -2,6 +2,7 @@
 name = "emporio-musica-agent"
 version = "0.1.0"
 description = "Customer-service AI agent for Empório da Música (Artefact take-home)"
+authors = [{ name = "Tiago Cardoso" }]
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
