@@ -1,0 +1,16 @@
+[
+  {
+    "tool": "get_product_price",
+    "args": {
+      "sku_or_name": "GD20"
+    },
+    "result": {
+      "found": true,
+      "sku": "VIOL-003",
+      "name": "Violão Takamine GD20-NS",
+      "price_brl": 1899.0,
+      "stock_qty": 3,
+      "in_stock": true
+    }
+  }
+]

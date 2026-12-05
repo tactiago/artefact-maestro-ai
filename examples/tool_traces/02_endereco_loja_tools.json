@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "search_store_policies",
+    "args": {
+      "query": "Qual o endereço da loja?"
+    },
+    "result": {
+      "results": [
+        {
+          "section": "Endereço e horário",
+          "score": "62",
+          "excerpt": "- **Endereço:** Av. Afonso Pena, 2847 — Centro, Campo Grande/MS — CEP 79002-070 (ao lado da Praça Ary Coelho).\n- **Telefone:** (67) 3041-5500\n- **E-mail:** contato@emporiodamusica.com.br\n\n### Funcionamento\n\n| Dia | Horário |\n|-----|---------|\n| Segunda a sexta | 9h às 19h |\n| Sábado | 9h às 14h |\n| Domingo e feriados | Fechado |"
+        },
+        {
+          "section": "Trocas, devoluções e arrependimento",
+          "score": "54",
+          "excerpt": "### Compras pelo site (e-commerce)\n\nConforme o **Código de Defesa do Consumidor (CDC)**, você tem **7 (sete) dias corridos** a contar do recebimento para exercer o **direito de arrependimento**, sem necessidade de justificativa. O produto deve estar em perfeitas condições, com acessórios e embalagem original quando possível. Reembolso em até 10 dias úteis após chegada e conferência na loja.\n\n### Compras na loja física\n\nTrocas por **defeito de fabricação** em até **90 dias** (garantia legal), mediante laudo ou avaliação. Trocas por **insatisfação** (ex.: cordas diferentes do esperado) seguem política comercial: **7 dias** com nota fiscal, produto sem uso intenso. **Não há devolução em dinheiro** para compras presenciais — apenas crédito na loja ou troca por outro item.\n\n### Como solicitar devolução online\n\n1. Envie e-mail para **sac@emporiodamusica.com.br** com número do pedido e motivo.\n2. Aguarde autorização e instruções de envio.\n3. Após recebimento e vistoria, processamos reembolso no mesmo meio de pagamento quando possível."
+        }
+      ]
+    }
+  }
+]

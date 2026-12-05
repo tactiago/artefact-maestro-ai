@@ -1,0 +1,96 @@
+[
+  {
+    "tool": "search_products",
+    "args": {
+      "category": "violão",
+      "max_price_brl": 1000,
+      "in_stock_only": true
+    },
+    "result": {
+      "count": 9,
+      "products": [
+        {
+          "sku": "VIOL-010",
+          "name": "Violão PHX VS-20",
+          "category": "violão",
+          "brand": "PHX",
+          "price_brl": 329.9,
+          "stock_qty": 20,
+          "description": ""
+        },
+        {
+          "sku": "VIOL-009",
+          "name": "Violão Harmonics GVA-110",
+          "category": "violão",
+          "brand": "Harmonics",
+          "price_brl": 399.0,
+          "stock_qty": 15,
+          "description": ""
+        },
+        {
+          "sku": "VIOL-001",
+          "name": "Violão Giannini N-10 Clássico",
+          "category": "violão",
+          "brand": "Giannini",
+          "price_brl": 549.9,
+          "stock_qty": 8,
+          "description": "Nylon, ideal para iniciantes."
+        },
+        {
+          "sku": "VIOL-007",
+          "name": "Violão Giannini GW11-CE",
+          "category": "violão",
+          "brand": "Giannini",
+          "price_brl": 620.0,
+          "stock_qty": 4,
+          "description": "Cutaway com captação."
+        },
+        {
+          "sku": "VIOL-002",
+          "name": "Violão Michael VM19F Folk",
+          "category": "violão",
+          "brand": "Michael",
+          "price_brl": 699.0,
+          "stock_qty": 5,
+          "description": "Aço, tampo em spruce."
+        },
+        {
+          "sku": "VIOL-012",
+          "name": "Violão Eagle DMR-215",
+          "category": "violão",
+          "brand": "Eagle",
+          "price_brl": 759.0,
+          "stock_qty": 6,
+          "description": ""
+        },
+        {
+          "sku": "VIOL-005",
+          "name": "Violão Tagima Memphis MD18",
+          "category": "violão",
+          "brand": "Tagima",
+          "price_brl": 799.9,
+          "stock_qty": 12,
+          "description": "Corpo em mogno."
+        },
+        {
+          "sku": "VIOL-008",
+          "name": "Violão Rozini RX 201",
+          "category": "violão",
+          "brand": "Rozini",
+          "price_brl": 850.0,
+          "stock_qty": 2,
+          "description": "Violão de fingering."
+        },
+        {
+          "sku": "VIOL-006",
+          "name": "Violão Yamaha C40",
+          "category": "violão",
+          "brand": "Yamaha",
+          "price_brl": 949.0,
+          "stock_qty": 6,
+          "description": "Clássico para estudo."
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "tool": "get_order_status",
+    "args": {
+      "order_id": "ORD-5002",
+      "email": "bruno.costa@email.com"
+    },
+    "result": {
+      "found": true,
+      "verified": true,
+      "order_id": "ORD-5002",
+      "status": "em_transporte",
+      "order_date": "2025-11-28",
+      "item": "Guitarra Tagima TG-530",
+      "quantity": 1,
+      "line_total_brl": 1299.0
+    }
+  }
+]

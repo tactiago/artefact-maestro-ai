@@ -1,0 +1,33 @@
+[
+  {
+    "tool": "search_store_policies",
+    "args": {
+      "query": "Me arrependi da minha compra, posso devolver meu pedido?"
+    },
+    "result": {
+      "results": [
+        {
+          "section": "Trocas, devoluções e arrependimento",
+          "score": "56",
+          "excerpt": "### Compras pelo site (e-commerce)\n\nConforme o **Código de Defesa do Consumidor (CDC)**, você tem **7 (sete) dias corridos** a contar do recebimento para exercer o **direito de arrependimento**, sem necessidade de justificativa. O produto deve estar em perfeitas condições, com acessórios e embalagem original quando possível. Reembolso em até 10 dias úteis após chegada e conferência na loja.\n\n### Compras na loja física\n\nTrocas por **defeito de fabricação** em até **90 dias** (garantia legal), mediante laudo ou avaliação. Trocas por **insatisfação** (ex.: cordas diferentes do esperado) seguem política comercial: **7 dias** com nota fiscal, produto sem uso intenso. **Não há devolução em dinheiro** para compras presenciais — apenas crédito na loja ou troca por outro item.\n\n### Como solicitar devolução online\n\n1. Envie e-mail para **sac@emporiodamusica.com.br** com número do pedido e motivo.\n2. Aguarde autorização e instruções de envio.\n3. Após recebimento e vistoria, processamos reembolso no mesmo meio de pagamento quando possível."
+        },
+        {
+          "section": "Entrega e retirada",
+          "score": "50",
+          "excerpt": "- **Retirada na loja:** sem custo; pedido liberado após confirmação de pagamento.\n- **Entrega Campo Grande:** 2–5 dias úteis (frete calculado no checkout).\n- **Demais regiões:** via transportadoras parceiras; prazo informado no checkout."
+        }
+      ]
+    }
+  },
+  {
+    "tool": "get_order_status",
+    "args": {
+      "order_id": "ORD-5002"
+    },
+    "result": {
+      "found": true,
+      "verified": false,
+      "message": "Para sua segurança, informe os 2 últimos dígitos do CPF ou o e-mail usado na compra."
+    }
+  }
+]
