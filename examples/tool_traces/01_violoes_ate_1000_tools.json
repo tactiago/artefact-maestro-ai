@@ -7,6 +7,7 @@
       "in_stock_only": true
     },
     "result": {
+      "ok": true,
       "count": 9,
       "products": [
         {

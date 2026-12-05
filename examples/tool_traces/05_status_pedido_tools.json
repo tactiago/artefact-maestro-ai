@@ -6,7 +6,7 @@
       "email": "bruno.costa@email.com"
     },
     "result": {
-      "found": true,
+      "ok": true,
       "verified": true,
       "order_id": "ORD-5002",
       "status": "em_transporte",

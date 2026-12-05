@@ -5,6 +5,7 @@
       "sku_or_name": "GD20"
     },
     "result": {
+      "ok": true,
       "found": true,
       "sku": "VIOL-003",
       "name": "Violão Takamine GD20-NS",

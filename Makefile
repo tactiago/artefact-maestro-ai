@@ -17,4 +17,4 @@ eval:
 	python -m eval.run_eval
 
 record-examples:
-	python -m emporio.record_examples
+	python3 -m emporio.record_examples

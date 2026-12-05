@@ -5,6 +5,7 @@
       "query": "Qual o endereço da loja?"
     },
     "result": {
+      "ok": true,
       "results": [
         {
           "section": "Endereço e horário",

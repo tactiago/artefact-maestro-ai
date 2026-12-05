@@ -5,6 +5,7 @@
       "query": "Me arrependi da minha compra, posso devolver meu pedido?"
     },
     "result": {
+      "ok": true,
       "results": [
         {
           "section": "Trocas, devoluções e arrependimento",
@@ -25,9 +26,9 @@
       "order_id": "ORD-5002"
     },
     "result": {
-      "found": true,
+      "ok": true,
       "verified": false,
-      "message": "Para sua segurança, informe os 2 últimos dígitos do CPF ou o e-mail usado na compra."
+      "message": "Não encontrei esse pedido com os dados informados. Confira o número do pedido e envie os 2 últimos dígitos do CPF ou o e-mail usado na compra."
     }
   }
 ]
