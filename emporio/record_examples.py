@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from emporio.agent import ChatAgent, route_tools_for_message
 from emporio.data.loaders import DataStore
+from emporio.llm import build_client
 from emporio.tools import ToolExecutor
 
 EXAMPLES_DIR = Path(__file__).resolve().parents[1] / "examples"
@@ -57,6 +58,7 @@ def write_deterministic_traces(out_dir: Path) -> None:
 
 
 def record_live_conversations(out_dir: Path) -> None:
+    build_client()  # fail fast if no API key — do not write pseudo-transcripts
     out_dir.mkdir(parents=True, exist_ok=True)
     agent = ChatAgent()
     for sc in SCENARIOS:

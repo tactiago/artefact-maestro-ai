@@ -3,7 +3,8 @@ from __future__ import annotations
 import re
 
 IN_SCOPE_KEYWORDS = re.compile(
-    r"violão|violao|guitarra|baixo|teclado|bateria|instrumento|"
+    r"viol[oõ][eê]?s?|guitarra[s]?|baixo[s]?|teclado[s]?|bateria[s]?|instrumento|"
+    r"pre[cç]o|preco|mil reais|r\$|"
     r"pedido|compra|preço|preco|estoque|promo|entrega|troca|devolu|"
     r"horário|horario|endereço|endereco|pagamento|pix|garantia|"
     r"takamine|emporio|empório|loja",
