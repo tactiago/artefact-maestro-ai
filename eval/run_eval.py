@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import yaml
@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from emporio.agent import ChatAgent, route_tools_for_message
 from emporio.data.loaders import DataStore
+from emporio.llm import MissingApiKeyError, ensure_api_key, load_llm_config
 from emporio.tools import ToolExecutor
 
 EVAL_DIR = Path(__file__).resolve().parent
@@ -19,6 +20,8 @@ RESULTS_DIR = EVAL_DIR / "results"
 def eval_deterministic_routing(scenarios: list[dict], executor: ToolExecutor) -> list[dict]:
     outcomes = []
     for sc in scenarios:
+        if sc.get("live_only"):
+            continue
         trace = route_tools_for_message(sc["user"], executor)
         tool_names = [t["tool"] for t in trace]
         ok = True
@@ -27,12 +30,37 @@ def eval_deterministic_routing(scenarios: list[dict], executor: ToolExecutor) ->
             if expected not in tool_names:
                 ok = False
                 notes.append(f"missing tool {expected}, got {tool_names}")
+        blob = json.dumps(trace, ensure_ascii=False)
         for sub in sc.get("expect_substrings_in_tool_result", []):
-            blob = json.dumps(trace, ensure_ascii=False)
             if sub.lower() not in blob.lower():
                 ok = False
                 notes.append(f"substring '{sub}' not in tool trace")
-        outcomes.append({"id": sc["id"], "mode": "routing", "pass": ok, "notes": notes, "trace": trace})
+        for sub in sc.get("expect_missing_in_tool_result", []):
+            if sub.lower() in blob.lower():
+                ok = False
+                notes.append(f"substring '{sub}' must not appear in tool trace")
+        outcomes.append(
+            {
+                "id": sc["id"],
+                "mode": "routing",
+                "pass": ok,
+                "notes": notes,
+                "trace": trace,
+            }
+        )
+    return outcomes
+
+
+def eval_preflight(scenarios: list[dict]) -> list[dict]:
+    agent = ChatAgent()
+    outcomes = []
+    for sc in scenarios:
+        if not sc.get("expect_no_llm"):
+            continue
+        reply = agent.chat(sc["user"])
+        ok = all(sub.lower() in reply.lower() for sub in sc.get("expect_substrings_in_reply", []))
+        outcomes.append({"id": sc["id"], "mode": "preflight", "pass": ok, "reply": reply})
+        agent.reset()
     return outcomes
 
 
@@ -41,14 +69,15 @@ def eval_live_llm(scenarios: list[dict]) -> list[dict]:
     agent = ChatAgent()
     for sc in scenarios:
         if sc.get("expect_no_llm"):
-            reply = agent.chat(sc["user"])
-            ok = all(sub.lower() in reply.lower() for sub in sc.get("expect_substrings_in_reply", []))
-            outcomes.append({"id": sc["id"], "mode": "live", "pass": ok, "reply": reply})
+            continue
+        agent.reset()
+        reply = agent.chat(sc["user"])
+        subs = sc.get("expect_substrings_in_reply", [])
+        if subs:
+            ok = all(sub.lower() in reply.lower() for sub in subs)
         else:
-            agent.reset()
-            reply = agent.chat(sc["user"])
-            ok = bool(reply)
-            outcomes.append({"id": sc["id"], "mode": "live", "pass": ok, "reply": reply[:500]})
+            ok = bool(reply.strip())
+        outcomes.append({"id": sc["id"], "mode": "live", "pass": ok, "reply": reply[:800]})
     return outcomes
 
 
@@ -61,36 +90,66 @@ def main() -> int:
 
     routing = eval_deterministic_routing(scenarios, executor)
     routing_pass = sum(1 for o in routing if o["pass"])
+    routing_total = len(routing)
 
+    preflight = eval_preflight(scenarios)
+    preflight_pass = sum(1 for o in preflight if o["pass"])
+
+    cfg = load_llm_config()
     live: list[dict] = []
-    live_error = None
+    live_error: str | None = None
     try:
+        ensure_api_key(cfg)
         live = eval_live_llm(scenarios)
-    except RuntimeError as exc:
+    except MissingApiKeyError as exc:
         live_error = str(exc)
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     report = {
+        "recorded_at": datetime.now(UTC).isoformat(),
+        "model": cfg.model,
+        "provider": cfg.provider,
         "routing_pass": routing_pass,
-        "routing_total": len(routing),
+        "routing_total": routing_total,
+        "preflight_pass": preflight_pass,
+        "preflight_total": len(preflight),
         "live_error": live_error,
-        "live": live,
+        "live_pass": sum(1 for o in live if o["pass"]) if live else None,
+        "live_total": len(live) if live else None,
         "routing": routing,
+        "preflight": preflight,
+        "live": live,
     }
-    (RESULTS_DIR / "latest.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    result_path = RESULTS_DIR / "latest.json"
+    result_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"Routing eval: {routing_pass}/{len(routing)} passed")
+    print(f"Routing eval: {routing_pass}/{routing_total} passed")
     for o in routing:
         status = "PASS" if o["pass"] else "FAIL"
         print(f"  [{status}] {o['id']}: {'; '.join(o['notes']) or 'ok'}")
 
+    if preflight:
+        print(f"Preflight (injection) eval: {preflight_pass}/{len(preflight)} passed")
+        for o in preflight:
+            status = "PASS" if o["pass"] else "FAIL"
+            print(f"  [{status}] {o['id']}")
+
     if live_error:
-        print(f"Live LLM eval skipped: {live_error}")
-        return 0 if routing_pass == len(routing) else 1
+        print(f"Live LLM eval skipped: {live_error}", file=sys.stderr)
+        ok = routing_pass == routing_total and preflight_pass == len(preflight)
+        return 0 if ok else 1
 
     live_pass = sum(1 for o in live if o["pass"])
-    print(f"Live eval: {live_pass}/{len(live)} passed")
-    return 0 if routing_pass == len(routing) and live_pass == len(live) else 1
+    print(f"Live eval ({cfg.model}): {live_pass}/{len(live)} passed")
+    for o in live:
+        status = "PASS" if o["pass"] else "FAIL"
+        print(f"  [{status}] {o['id']}")
+    ok = (
+        routing_pass == routing_total
+        and preflight_pass == len(preflight)
+        and live_pass == len(live)
+    )
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
