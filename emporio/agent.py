@@ -22,6 +22,7 @@ from emporio.memory import (
     focus_label,
     focus_reminder,
     load_memory,
+    policy_tool_queries,
     render_session_context,
     reply_asks_for_product_identity,
     revalidate_memory,
@@ -204,6 +205,7 @@ class ChatAgent:
         extra: list[dict[str, Any]] | None = None,
     ) -> str:
         catalog_args = infer_catalog_search_args(self._active_user_text)
+        direct_policy = policy_tool_queries(self._active_user_text)
         for round_idx in range(self.max_tool_rounds):
             thinking = round_idx == 0 and not extra
             status = "Pensando na sua pergunta…" if thinking else "Organizando a resposta…"
@@ -219,6 +221,13 @@ class ChatAgent:
                 and not extra
             ):
                 tool_choice = {"type": "function", "function": {"name": "search_products"}}
+            elif (
+                direct_policy
+                and not self._had_tool("search_store_policies")
+                and round_idx == 0
+                and not extra
+            ):
+                tool_choice = {"type": "function", "function": {"name": "search_store_policies"}}
             response = chat_completion_with_retry(
                 client,
                 model=model,
@@ -243,6 +252,16 @@ class ChatAgent:
                         on_status=on_status,
                         synthetic=True,
                     )
+                    continue
+                if direct_policy and not self._had_tool("search_store_policies"):
+                    self.messages.pop()
+                    for query in direct_policy:
+                        self._inject_tool_round(
+                            "search_store_policies",
+                            {"query": query},
+                            on_status=on_status,
+                            synthetic=True,
+                        )
                     continue
                 if (
                     allow_identity_retry

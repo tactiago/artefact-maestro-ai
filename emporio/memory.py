@@ -157,6 +157,20 @@ def apply_user_reference(
     return memory
 
 
+# These lookups have to appear as search_store_policies. Payment and delivery can
+# stay in session memory when the customer is already buying a focused item.
+_DIRECT_POLICY_TOOLS = (
+    (r"garantia", "garantia"),
+    (r"troca|devolv|arrepend", "troca devolução arrependimento"),
+    (r"endereco|horario|telefone|funcionamento", "endereço e horário"),
+)
+
+
+def policy_tool_queries(user_text: str) -> list[str]:
+    folded = fold(user_text)
+    return [query for pattern, query in _DIRECT_POLICY_TOOLS if re.search(pattern, folded)]
+
+
 def policy_queries(user_text: str) -> list[str]:
     folded = fold(user_text)
     queries: list[str] = []
@@ -166,12 +180,9 @@ def policy_queries(user_text: str) -> list[str]:
     shipping = r"entreg|frete|retir|prazo|compr|informac|ja falei|compra-lo"
     if re.search(shipping, folded):
         queries.append("entrega e retirada")
-    if re.search(r"garantia", folded):
-        queries.append("garantia")
-    if re.search(r"troca|devolv|arrepend", folded):
-        queries.append("troca devolução arrependimento")
-    if re.search(r"endereco|horario|telefone|funcionamento", folded):
-        queries.append("endereço e horário")
+    for query in policy_tool_queries(user_text):
+        if query not in queries:
+            queries.append(query)
     return queries
 
 
