@@ -178,7 +178,9 @@ def chat_completion_with_retry(
                 time.sleep(min(2**attempt, 8))
                 continue
             raise
-    raise RuntimeError(f"LLM request failed after {max_retries} attempts: {last_error}") from last_error
+    raise RuntimeError(
+        f"LLM request failed after {max_retries} attempts: {last_error}"
+    ) from last_error
 
 
 HUMAN_HANDOFF = (

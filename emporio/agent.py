@@ -299,8 +299,7 @@ class ChatAgent:
                 )
 
         handoff = (
-            "Usei várias consultas e ainda não consegui fechar sua resposta aqui. "
-            f"{HUMAN_HANDOFF}"
+            f"Usei várias consultas e ainda não consegui fechar sua resposta aqui. {HUMAN_HANDOFF}"
         )
         self.messages.append({"role": "assistant", "content": handoff})
         return handoff

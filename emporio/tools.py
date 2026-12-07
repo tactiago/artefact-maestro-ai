@@ -238,9 +238,7 @@ class ToolExecutor:
                 ensure_ascii=False,
             )
         order = orders.iloc[0]
-        customer = self.store.customers[
-            self.store.customers["customer_id"] == order["customer_id"]
-        ]
+        customer = self.store.customers[self.store.customers["customer_id"] == order["customer_id"]]
         if customer.empty:
             return json.dumps(
                 {"ok": True, "verified": False, "message": ORDER_LOOKUP_FAILURE},
