@@ -124,3 +124,7 @@ def block_unverified_price_claims(
         "Me diz o modelo ou SKU que você quer (ou o tipo de instrumento e a faixa de preço) "
         "que eu busco agora. Se preferir, nossa equipe atende no (67) 3041-5500 ramal 2."
     )
+
+
+def is_price_guard_fallback(reply: str) -> bool:
+    return "Me diz o modelo ou SKU que você quer" in reply

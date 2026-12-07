@@ -5,6 +5,7 @@ import re
 from collections.abc import Callable
 from typing import Any
 
+from emporio.catalog_intent import infer_catalog_search_args, is_open_catalog_query
 from emporio.guardrails import injection_refusal_message, looks_like_injection
 from emporio.llm import (
     HUMAN_HANDOFF,
@@ -26,11 +27,14 @@ from emporio.memory import (
     revalidate_memory,
     trusted_prices,
 )
+from emporio.reference_time import reference_date
 from emporio.response_checks import (
     allowed_prices_from_messages,
     block_unverified_price_claims,
     customer_amount_echoes,
+    is_price_guard_fallback,
 )
+from emporio.tool_trace import collect_tool_events
 from emporio.tools import TOOL_DEFINITIONS, ToolExecutor
 
 StatusFn = Callable[[str], None]
@@ -67,7 +71,7 @@ class ChatAgent:
         model: str | None = None,
         memory: dict[str, Any] | None = None,
     ) -> None:
-        self.executor = executor or ToolExecutor()
+        self.executor = executor or ToolExecutor(today=reference_date())
         self.max_tool_rounds = max_tool_rounds
         self._client = client
         self._model = model
@@ -79,6 +83,9 @@ class ChatAgent:
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.memory = empty_memory()
         self._active_user_text = ""
+
+    def tool_events(self) -> list[dict[str, Any]]:
+        return collect_tool_events(self.messages)
 
     def chat(
         self,
@@ -146,6 +153,47 @@ class ChatAgent:
             echoed_prices=echoed,
         )
 
+    def _had_tool(self, name: str) -> bool:
+        return any(event.get("tool") == name for event in self.tool_events())
+
+    def _inject_tool_round(
+        self,
+        name: str,
+        args: dict[str, Any],
+        *,
+        on_status: StatusFn | None,
+        synthetic: bool,
+    ) -> None:
+        from uuid import uuid4
+
+        _notify(on_status, _TOOL_STATUS.get(name, "Consultando a loja…"))
+        call_id = f"call_{uuid4().hex[:8]}"
+        assistant_payload: dict[str, Any] = {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": call_id,
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "arguments": json.dumps(args, ensure_ascii=False),
+                    },
+                }
+            ],
+        }
+        if synthetic:
+            assistant_payload["synthetic_tool"] = True
+        self.messages.append(assistant_payload)
+        result = self.executor.run(name, args)
+        self.messages.append({"role": "tool", "tool_call_id": call_id, "content": result})
+        self.memory = absorb_tool_result(self.memory, name, result, self.executor.store)
+        self.memory = apply_user_reference(
+            self.memory,
+            self._active_user_text,
+            clear_on_tie=True,
+        )
+
     def _generate(
         self,
         client: Any,
@@ -155,6 +203,7 @@ class ChatAgent:
         allow_identity_retry: bool,
         extra: list[dict[str, Any]] | None = None,
     ) -> str:
+        catalog_args = infer_catalog_search_args(self._active_user_text)
         for round_idx in range(self.max_tool_rounds):
             thinking = round_idx == 0 and not extra
             status = "Pensando na sua pergunta…" if thinking else "Organizando a resposta…"
@@ -162,17 +211,39 @@ class ChatAgent:
             outbound = self._messages_for_model()
             if extra:
                 outbound = outbound + extra
+            tool_choice: Any = "auto"
+            if (
+                catalog_args
+                and not self._had_tool("search_products")
+                and round_idx == 0
+                and not extra
+            ):
+                tool_choice = {"type": "function", "function": {"name": "search_products"}}
             response = chat_completion_with_retry(
                 client,
                 model=model,
                 messages=outbound,
                 tools=TOOL_DEFINITIONS,
+                tool_choice=tool_choice,
             )
             msg = response.choices[0].message
             self.messages.append(assistant_message_from_completion(msg))
 
             if not msg.tool_calls:
                 raw = msg.content or ""
+                if (
+                    catalog_args
+                    and not self._had_tool("search_products")
+                    and is_open_catalog_query(self._active_user_text)
+                ):
+                    self.messages.pop()
+                    self._inject_tool_round(
+                        "search_products",
+                        catalog_args,
+                        on_status=on_status,
+                        synthetic=True,
+                    )
+                    continue
                 if (
                     allow_identity_retry
                     and self.memory.get("focus_sku")
@@ -186,7 +257,20 @@ class ChatAgent:
                         allow_identity_retry=False,
                         extra=[{"role": "user", "content": _IDENTITY_NUDGE}],
                     )
-                return self._guard(raw)
+                guarded = self._guard(raw)
+                if (
+                    is_price_guard_fallback(guarded)
+                    and catalog_args
+                    and not self._had_tool("search_products")
+                ):
+                    self._inject_tool_round(
+                        "search_products",
+                        catalog_args,
+                        on_status=on_status,
+                        synthetic=True,
+                    )
+                    continue
+                return guarded
 
             for tc in msg.tool_calls:
                 _notify(on_status, _TOOL_STATUS.get(tc.function.name, "Consultando a loja…"))

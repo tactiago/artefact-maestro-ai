@@ -19,8 +19,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "function": {
             "name": "search_products",
             "description": (
-                "Lista produtos com filtros. Retorna nome, SKU, preço e estoque exatos. "
-                "Use para 'quais opções', faixa de preço, categoria e disponibilidade."
+                "Lista produtos do catálogo com filtros (nome, SKU, preço, estoque). "
+                "Obrigatório em buscas abertas (violões até um teto, opções, faixa de preço). "
+                "Parâmetros: category (violão, guitarra…), max_price_brl, in_stock_only. "
+                "Não peça SKU quando a pergunta já traz categoria e limite de preço."
             ),
             "parameters": {
                 "type": "object",
