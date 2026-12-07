@@ -83,9 +83,11 @@ One project, two services, one hostname.
 
 `GET /api/health` returns `{"ok": true}` when the catalog file is in the function. It does not call a model.
 
+The panel is open on purpose. The Vercel Firewall allows 30 posts to `/api/chat` per 10 minutes per real client IP, then pauses that IP for one hour. The API applies the same burst, plus 80 messages a day on the warm instance, and refuses a call whose origin is not this host. A script can still pretend to be the panel. The firewall counts the real IP. The spend cap on the Gemini key, set in Google AI Studio, is the limit that still holds after that.
+
 ## Example conversations
 
-Five multi-turn transcripts live under `examples/` (see `examples/README.md`). They are produced only by `make record-examples` against the live model; assistant text is not hand-edited. Each turn lists **live tool calls** (name, arguments, short result summary). Offline router JSON for regression lives in `tests/fixtures/router_traces/` — not a substitute for live traces.
+`make record-examples` is what writes the transcripts. Assistant text is not hand-edited. The recorder is set up for five multi-turn scenarios (see `examples/README.md`). The files in `examples/` today are still the six single-turn recordings from 7 Dec 2026, 12:22 UTC. Run the command with `GEMINI_API_KEY` set to replace them. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
 
 ## How a turn works
 
@@ -138,17 +140,29 @@ Open catalog questions (category + price ceiling) also get a **catalog intent** 
 - Catalog data is static CSV; production would sync from the shop system and keep tools as the only price surface.
 - With more time: OpenTelemetry on tool latency/errors, scheduled live eval, richer return workflow tied to order channel in data, and semantic policy search when the doc grows.
 
-## Uso de assistentes de código (workflow)
+## How this was built with Cursor
 
-This repository was built iteratively with **Cursor** (agent mode and Cloud / background agents), not by pasting one-shot answers into files.
+The architecture and the review of the choices above are Tiago's. Cursor, in agent mode, wrote the code, ran the tests, and checked the panel in a browser. Commits on `main` carry a Cursor co-author line. The product model is Gemini. Cursor's own models are what wrote the repository.
 
-1. **Planning and scope** — Tiago shaped architecture (tools vs policies, memory on the web tier, price guard) in `DESIGN.md` and the README; agents implemented against that contract.
-2. **Implementation** — Cursor agents edited Python (`emporio/`), the Next panel (`web/`), eval, and tests in small commits. Early history on `main` is mostly agent-generated diffs reviewed by Tiago.
-3. **Rules and skills** — Workspace rules (e.g. Grafana assistant) and Cursor skills for testing and debugging guided agents; MCP servers (GitHub, Vercel) were used for deployment and repo context where available.
-4. **Validation loop** — `make test`, routing eval, preflight injection cases, then live eval and `make record-examples` with a real `GEMINI_API_KEY`. Example transcripts are only accepted from that recorder; Tiago rejected hand-edited “demo” replies.
-5. **Review** — Tiago verified technical decisions, panel UX, and eval honesty; agents fixed regressions (e.g. catalog search vs price guard) from failing live scenarios.
+The loop was the same each time.
 
-Frontier models (e.g. Gemini 2.5 Flash via the configured API) power the **product** agent; Cursor’s own models power the **coding** agents that maintain this repo.
+1. Tiago named the constraint. A later turn had to stay on the product already in focus. OpenRouter was not a second runtime. The composer had to keep the caret. The public panel had to stay open without burning the key. A catalog question had to call `search_products` before naming a price.
+2. Cursor read the module it was about to change, then the skill for that kind of change, then the current docs when a library or a host was involved.
+3. The change landed in a small commit, with a test or with a pass through the panel. Example prose is only accepted from `make record-examples`. Hand-edited demo replies were rejected.
+4. Tiago kept or cut the decision. Failing live scenarios, including a catalog answer that skipped the search, went back to Cursor to fix.
+
+Skills that shaped the work: craft, including setup, system, states, and critique, for the panel. Web design guidelines for focus, contrast, and reduced motion. Impeccable for the motion and the finish. ThinkUI before looking outside the repo for a chat composer. Context engineering, systematic debugging, and the test and verification skills for the memory bug and for Gemini dropping thought signatures on a tool call. The Vercel deploy notes were read before the project was created. The AI SDK skill was read to separate that TypeScript library from OpenRouter.
+
+MCP servers that were actually called:
+
+| Server | What it was used for |
+| --- | --- |
+| Vercel | Current docs, then the project, the key as an environment variable, the deploy, and the firewall rule |
+| Context7 | Vercel service runtime, what OpenRouter does and does not do, and Gemini thought signatures on the OpenAI-compatible endpoint |
+| ThinkUI | One reference for a focused composer and a visible tool status. A fictional example came back. It was adapted, not copied |
+| Motion | The ease curve for the arriving message |
+
+Cursor's browser tools clicked through the panel, locally and on the production URL, before a UI change was called done. The Gemini key never entered the repository. The spend cap on that key was set in Google AI Studio.
 
 ## Layout
 
