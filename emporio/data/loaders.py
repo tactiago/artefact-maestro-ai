@@ -19,15 +19,16 @@ from emporio.data.schema import (
     PRODUCT_ALIASES,
     PROMOTION_ALIASES,
 )
+from emporio.paths import data_dir
 
-DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DEFAULT_DATA_DIR = data_dir()
 
 
 class DataStore:
     """Validated in-memory tables loaded from CSV."""
 
     def __init__(self, data_dir: Path | None = None) -> None:
-        self.data_dir = data_dir or DEFAULT_DATA_DIR
+        self.data_dir = data_dir if data_dir is not None else DEFAULT_DATA_DIR
         self.products = self._load_products()
         self.customers = self._load_customers()
         self.orders = self._load_orders()

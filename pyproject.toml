@@ -6,6 +6,7 @@ authors = [{ name = "Tiago Cardoso" }]
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.115.0",
     "openai>=1.55.0",
     "pandas>=2.2.0",
     "pydantic>=2.9.0",
@@ -16,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "httpx>=0.27.0",
     "pytest>=8.3.0",
     "ruff>=0.8.0",
 ]

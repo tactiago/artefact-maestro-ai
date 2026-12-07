@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "web",
+      "framework": "nextjs"
+    },
+    "agent": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "server:app",
+      "functions": {
+        "server.py": {
+          "maxDuration": 120,
+          "excludeFiles": "{web/**,.venv/**,tests/**,eval/**,examples/**,**/.next/**,**/.pytest_cache/**,**/.ruff_cache/**,**/__pycache__/**}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "agent" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

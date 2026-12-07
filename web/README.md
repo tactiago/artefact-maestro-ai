@@ -1,18 +1,5 @@
-# Empório da Música — Web chat
+# Web panel
 
-Next.js UI that calls the Python agent via `POST /api/chat` (same tools, guardrails, and persona as the CLI).
+Next.js chat for the Empório da Música agent. Locally, `POST /api/chat` spawns the Python package. On Vercel, the same path is served by the FastAPI app at the repo root (`server.py`). The browser does not know which one answered.
 
-## Local dev (from `web/`)
-
-```bash
-npm install
-# In repo root: pip install -e .
-export GEMINI_API_KEY=...
-npm run dev
-```
-
-Open http://127.0.0.1:43123
-
-## Publish with Cursor
-
-In Cursor IDE, run **`publish-app`** on the **`web`** folder (or repo root if your tray detects the Next app). Set **`GEMINI_API_KEY`** as an app secret before going live.
+Run it from the repository root. See the root [README](../README.md).

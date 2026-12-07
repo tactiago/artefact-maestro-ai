@@ -3,8 +3,10 @@ from __future__ import annotations
 import sys
 
 from dotenv import load_dotenv
+from openai import APIStatusError
 
 from emporio.agent import ChatAgent
+from emporio.llm import explain_api_error
 
 
 def main() -> None:
@@ -27,6 +29,9 @@ def main() -> None:
         except RuntimeError as exc:
             print(f"\n[erro] {exc}\n")
             sys.exit(1)
+        except APIStatusError as exc:
+            print(f"\n[erro] {explain_api_error(exc)}\n")
+            continue
         print(f"\nAssistente: {reply}\n")
 
 

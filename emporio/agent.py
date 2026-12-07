@@ -2,64 +2,194 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from typing import Any
 
 from emporio.guardrails import injection_refusal_message, looks_like_injection
-from emporio.llm import HUMAN_HANDOFF, SYSTEM_PROMPT, build_client, chat_completion_with_retry
-from emporio.response_checks import allowed_prices_from_messages, block_unverified_price_claims
+from emporio.llm import (
+    HUMAN_HANDOFF,
+    SYSTEM_PROMPT,
+    assistant_message_from_completion,
+    build_client,
+    chat_completion_with_retry,
+)
+from emporio.memory import (
+    absorb_tool_result,
+    apply_user_reference,
+    attach_policy_context,
+    empty_memory,
+    focus_label,
+    focus_reminder,
+    load_memory,
+    render_session_context,
+    reply_asks_for_product_identity,
+    revalidate_memory,
+    trusted_prices,
+)
+from emporio.response_checks import (
+    allowed_prices_from_messages,
+    block_unverified_price_claims,
+    customer_amount_echoes,
+)
 from emporio.tools import TOOL_DEFINITIONS, ToolExecutor
+
+StatusFn = Callable[[str], None]
+
+_TOOL_STATUS = {
+    "search_products": "Buscando no catálogo…",
+    "get_product_price": "Consultando preço e estoque…",
+    "get_order_status": "Verificando o pedido…",
+    "list_active_promotions": "Consultando promoções…",
+    "search_store_policies": "Lendo as políticas da loja…",
+    "escalate_to_human": "Preparando o contato da equipe…",
+}
+
+
+def _notify(on_status: StatusFn | None, text: str) -> None:
+    if on_status is not None:
+        on_status(text)
+
+
+_IDENTITY_NUDGE = (
+    "O item já está na memória da sessão. "
+    "Responda agora sobre esse item com preço, estoque, pagamento e entrega oficiais. "
+    "Não peça modelo nem SKU."
+)
 
 
 class ChatAgent:
-    def __init__(self, executor: ToolExecutor | None = None, max_tool_rounds: int = 5) -> None:
+    def __init__(
+        self,
+        executor: ToolExecutor | None = None,
+        max_tool_rounds: int = 5,
+        *,
+        client: Any = None,
+        model: str | None = None,
+        memory: dict[str, Any] | None = None,
+    ) -> None:
         self.executor = executor or ToolExecutor()
         self.max_tool_rounds = max_tool_rounds
+        self._client = client
+        self._model = model
+        self.memory = load_memory(memory)
         self.messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_PROMPT}]
+        self._active_user_text = ""
 
     def reset(self) -> None:
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        self.memory = empty_memory()
+        self._active_user_text = ""
 
-    def chat(self, user_text: str, *, use_llm: bool = True) -> str:
+    def chat(
+        self,
+        user_text: str,
+        *,
+        use_llm: bool = True,
+        on_status: StatusFn | None = None,
+    ) -> str:
         if looks_like_injection(user_text):
             refusal = injection_refusal_message()
             self.messages.append({"role": "user", "content": user_text})
             self.messages.append({"role": "assistant", "content": refusal})
             return refusal
 
+        self._active_user_text = user_text
+        self._prepare_memory(user_text)
         self.messages.append({"role": "user", "content": user_text})
         if not use_llm:
             return "(modo sem LLM — use ferramentas via trace determinístico)"
 
-        client, model = build_client()
+        client, model = self._llm()
+        reply = self._generate(client, model, on_status=on_status, allow_identity_retry=True)
+        self.memory = apply_user_reference(self.memory, reply, clear_on_tie=False)
+        return reply
+
+    def _llm(self) -> tuple[Any, str]:
+        if self._client is not None:
+            return self._client, self._model or "test-model"
+        return build_client()
+
+    def _prepare_memory(self, user_text: str) -> None:
+        self.memory = revalidate_memory(load_memory(self.memory), self.executor.store)
+        self.memory = apply_user_reference(self.memory, user_text, clear_on_tie=True)
+        self.memory = attach_policy_context(self.memory, self.executor, user_text)
+
+    def _messages_for_model(self) -> list[dict[str, Any]]:
+        outbound = [dict(message) for message in self.messages]
+        block = render_session_context(self.memory)
+        if block and outbound and outbound[0].get("role") == "system":
+            outbound[0] = {
+                **outbound[0],
+                "content": str(outbound[0].get("content") or "").rstrip() + "\n\n" + block,
+            }
+        reminder = focus_reminder(self.memory)
+        if not reminder:
+            return outbound
+        for index in range(len(outbound) - 1, -1, -1):
+            content = outbound[index].get("content")
+            if outbound[index].get("role") == "user" and isinstance(content, str):
+                outbound[index] = {**outbound[index], "content": content + "\n\n" + reminder}
+                break
+        return outbound
+
+    def _guard(self, reply: str) -> str:
+        allowed = allowed_prices_from_messages(self.messages) | trusted_prices(self.memory)
+        echoed: set[float] = set()
+        for message in self.messages:
+            content = message.get("content")
+            if message.get("role") == "user" and isinstance(content, str):
+                echoed |= customer_amount_echoes(content)
+        return block_unverified_price_claims(
+            reply,
+            allowed,
+            focus_label=focus_label(self.memory),
+            echoed_prices=echoed,
+        )
+
+    def _generate(
+        self,
+        client: Any,
+        model: str,
+        *,
+        on_status: StatusFn | None,
+        allow_identity_retry: bool,
+        extra: list[dict[str, Any]] | None = None,
+    ) -> str:
         for round_idx in range(self.max_tool_rounds):
+            thinking = round_idx == 0 and not extra
+            status = "Pensando na sua pergunta…" if thinking else "Organizando a resposta…"
+            _notify(on_status, status)
+            outbound = self._messages_for_model()
+            if extra:
+                outbound = outbound + extra
             response = chat_completion_with_retry(
                 client,
                 model=model,
-                messages=self.messages,
+                messages=outbound,
                 tools=TOOL_DEFINITIONS,
             )
             msg = response.choices[0].message
-            assistant_payload: dict[str, Any] = {"role": "assistant", "content": msg.content or ""}
-            if msg.tool_calls:
-                assistant_payload["tool_calls"] = [
-                    {
-                        "id": tc.id,
-                        "type": "function",
-                        "function": {
-                            "name": tc.function.name,
-                            "arguments": tc.function.arguments,
-                        },
-                    }
-                    for tc in msg.tool_calls
-                ]
-            self.messages.append(assistant_payload)
+            self.messages.append(assistant_message_from_completion(msg))
 
             if not msg.tool_calls:
-                reply = msg.content or ""
-                allowed = allowed_prices_from_messages(self.messages)
-                return block_unverified_price_claims(reply, allowed)
+                raw = msg.content or ""
+                if (
+                    allow_identity_retry
+                    and self.memory.get("focus_sku")
+                    and reply_asks_for_product_identity(raw)
+                ):
+                    self.messages.pop()
+                    return self._generate(
+                        client,
+                        model,
+                        on_status=on_status,
+                        allow_identity_retry=False,
+                        extra=[{"role": "user", "content": _IDENTITY_NUDGE}],
+                    )
+                return self._guard(raw)
 
             for tc in msg.tool_calls:
+                _notify(on_status, _TOOL_STATUS.get(tc.function.name, "Consultando a loja…"))
                 try:
                     args = json.loads(tc.function.arguments or "{}")
                     if not isinstance(args, dict):
@@ -71,8 +201,17 @@ class ChatAgent:
                     )
                 else:
                     result = self.executor.run(tc.function.name, args)
-                self.messages.append(
-                    {"role": "tool", "tool_call_id": tc.id, "content": result}
+                self.messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
+                self.memory = absorb_tool_result(
+                    self.memory,
+                    tc.function.name,
+                    result,
+                    self.executor.store,
+                )
+                self.memory = apply_user_reference(
+                    self.memory,
+                    self._active_user_text,
+                    clear_on_tie=True,
                 )
 
         handoff = (

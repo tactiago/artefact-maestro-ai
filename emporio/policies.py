@@ -5,11 +5,13 @@ from pathlib import Path
 
 from rapidfuzz import fuzz
 
-DEFAULT_POLICY_PATH = Path(__file__).resolve().parents[1] / "data" / "politicas_da_loja.md"
+from emporio.paths import policy_path
+
+DEFAULT_POLICY_PATH = policy_path()
 
 
 def load_policy_text(path: Path | None = None) -> str:
-    p = path or DEFAULT_POLICY_PATH
+    p = path or policy_path()
     return p.read_text(encoding="utf-8")
 
 

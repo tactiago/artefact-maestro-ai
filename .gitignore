@@ -8,3 +8,5 @@ dist/
 *.egg-info/
 .DS_Store
 eval/results/
+.vercel/
+*.tsbuildinfo
