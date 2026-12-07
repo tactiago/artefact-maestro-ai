@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from emporio.agent import ChatAgent, route_tools_for_message
 from emporio.data.loaders import DataStore
 from emporio.llm import MissingApiKeyError, ensure_api_key, load_llm_config
+from emporio.tool_trace import collect_tool_events
 from emporio.tools import ToolExecutor
 
 EVAL_DIR = Path(__file__).resolve().parent
@@ -72,12 +73,35 @@ def eval_live_llm(scenarios: list[dict]) -> list[dict]:
             continue
         agent.reset()
         reply = agent.chat(sc["user"])
+        tools = [event["tool"] for event in collect_tool_events(agent.messages)]
+        ok = True
+        notes: list[str] = []
         subs = sc.get("expect_substrings_in_reply", [])
         if subs:
-            ok = all(sub.lower() in reply.lower() for sub in subs)
-        else:
-            ok = bool(reply.strip())
-        outcomes.append({"id": sc["id"], "mode": "live", "pass": ok, "reply": reply[:800]})
+            if not all(sub.lower() in reply.lower() for sub in subs):
+                ok = False
+                notes.append("reply missing expected phrase")
+        elif not reply.strip():
+            ok = False
+            notes.append("empty reply")
+        for expected in sc.get("expect_tools", []):
+            if expected not in tools:
+                ok = False
+                notes.append(f"live missing tool {expected}, got {tools}")
+        for sub in sc.get("expect_missing_in_reply", []):
+            if sub.lower() in reply.lower():
+                ok = False
+                notes.append(f"reply must not contain '{sub}'")
+        outcomes.append(
+            {
+                "id": sc["id"],
+                "mode": "live",
+                "pass": ok,
+                "notes": notes,
+                "tools": tools,
+                "reply": reply[:1200],
+            }
+        )
     return outcomes
 
 
@@ -143,7 +167,8 @@ def main() -> int:
     print(f"Live eval ({cfg.model}): {live_pass}/{len(live)} passed")
     for o in live:
         status = "PASS" if o["pass"] else "FAIL"
-        print(f"  [{status}] {o['id']}")
+        detail = "; ".join(o.get("notes") or []) or "ok"
+        print(f"  [{status}] {o['id']}: {detail}")
     ok = (
         routing_pass == routing_total
         and preflight_pass == len(preflight)

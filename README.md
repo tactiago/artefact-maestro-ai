@@ -43,20 +43,32 @@ History stays in that process. Leave the session and it is gone.
 source .venv/bin/activate
 make test
 make eval
+make record-examples   # needs GEMINI_API_KEY — rewrites examples/*.md from live runs
 ```
 
 `make` calls `python3`, not `python`. On macOS the short name is often missing, and `pytest` is not on the path until the virtualenv exists. `python3 -m pytest` is what `make test` runs.
 
 | Command | What it measures | Needs a key |
 | --- | --- | --- |
-| `make test` | Loaders, tool arguments, policy search, injection false positives, price check, session memory | No |
-| `make eval` | Offline: which tool the router would call, and whether an order reply leaks | No |
+| `make test` | Loaders, tools, policy search, injection, price check, session memory, catalog intent | No |
+| `make eval` | Routing: offline `route_tools_for_message` expectations | No |
 | `make eval` | Preflight: injection templates refused before any model call | No |
-| `make eval` | Live: full turns with the configured model. Writes `eval/results/latest.json` | Yes |
+| `make eval` | Live: full turns; checks **tool names from the real message history** and **phrases in the reply** | Yes |
 
-Without a key, the live pass is skipped and the command can still succeed. A full run on 7 Dec 2026, model `gemini-2.5-flash`, was 7/7 routing, 1/1 preflight, 7/7 live.
+Without a key, live eval is skipped (exit 0 if routing + preflight pass). Results go to `eval/results/latest.json`.
 
-`make record-examples` rewrites `examples/*.md` from a live model. The header carries the time and the model name. `examples/tool_traces/` is not that prose. It is the offline router's tool list for the same questions. `06_fora_de_escopo_tools.json` is `[]` on purpose: "capital of France" and "lasagna" match no store tool, so the router calls nothing. The live reply is still a refusal. The empty file is the trace, not a missing transcript.
+**Live eval (honest):** After strengthening checks (7 Dec 2026), a passing live run must call the expected tools (e.g. `search_products` for “violões até R$1000”) and include factual substrings in the reply (prices, address, order status). Re-run `make eval` with `GEMINI_API_KEY` set and read `eval/results/latest.json` for the current pass rate and model id. Do not trust a headline number without that file on your machine.
+
+### Environment assumptions
+
+| Variable | Role |
+| --- | --- |
+| `GEMINI_API_KEY` | Default provider (Gemini OpenAI-compatible endpoint) |
+| `GEMINI_MODEL` | Default `gemini-2.5-flash` |
+| `EMPORIO_REFERENCE_DATE` | Catalog/promo “today” for tools (default `2025-12-05`) |
+| `EMPORIO_REFERENCE_DATETIME` | Clock for “loja aberta agora?” in answers (default `2025-12-05T14:30:00-04:00`, Campo Grande) |
+
+Synthetic orders and promos are dated around Nov–Dec 2025; the reference date above keeps returns and promotions consistent in demos and eval.
 
 ### Production (Vercel)
 
@@ -67,23 +79,13 @@ One project, two services, one hostname.
 | `/` and the panel | `web` | Next.js |
 | `/api/*` | `agent` | FastAPI (`server.py`) calling the same Python agent |
 
-Vercel's Node runtime cannot start this Python package, so production does not shell out. Local `npm run dev` still does. The browser always posts to `/api/chat` and reads a stream: the tool status first, then the checked reply.
-
-`GEMINI_API_KEY` is a project environment variable. It is not in the repo. Optional: `EMPORIO_LLM_PROVIDER` (`gemini` by default), `OPENROUTER_API_KEY`, `OPENAI_API_KEY`. A push to `main` deploys again.
+`GEMINI_API_KEY` is a project environment variable. It is not in the repo. A push to `main` deploys again.
 
 `GET /api/health` returns `{"ok": true}` when the catalog file is in the function. It does not call a model.
 
-The public panel is open on purpose, so the key is not protected by a login. Three limits keep a review comfortable and a script expensive to run:
+## Example conversations
 
-| Limit | Where | What a reviewer feels |
-| --- | --- | --- |
-| 30 messages / 10 min per IP, then a one-hour pause | Vercel Firewall, in front of the app | Nothing, unless someone is sending a message every few seconds |
-| 30 / 10 min and 80 / day per IP | The API, before it calls the model | The same pause, with a sentence in the chat. The daily count lives in that instance, so it is a brake, not a global ledger |
-| Output cap and a short history | The model call | A catalog answer still fits. A request for a long essay does not. Only the last 8 turns are sent |
-
-A page on another site cannot call the API: the browser marks that as cross-site, and production requires the request origin to be this host. A script can still pretend. The firewall counts the real client IP, not a header the script invents.
-
-The limit that still holds if all of the above is bypassed is the provider quota. Set a daily request cap, or a low spend cap, on this key in Google AI Studio. That refusal does not depend on this repository.
+Five multi-turn transcripts live under `examples/` (see `examples/README.md`). They are produced only by `make record-examples` against the live model; assistant text is not hand-edited. Each turn lists **live tool calls** (name, arguments, short result summary). Offline router JSON for regression lives in `tests/fixtures/router_traces/` — not a substitute for live traces.
 
 ## How a turn works
 
@@ -103,38 +105,50 @@ flowchart LR
   T --> H[escalate_to_human]
 ```
 
+Open catalog questions (category + price ceiling) also get a **catalog intent** path: the first turn can require `search_products`, and if the model answers with unverified prices without searching, the agent injects `search_products` before the customer sees a reply.
+
 | Layer | Role |
 | --- | --- |
 | **Session memory** | SKUs already consulted, and which item is in focus. The browser sends them back. Prices in that payload are ignored |
 | **Context insert** | Those SKUs are read again from the catalog. When the customer is buying, or says they already said which item, payment and delivery are inserted next to the question |
-| **LLM + system prompt** | Persona, scope, when to call a tool, when to hand off. Pronouns resolve to the focused item |
+| **LLM + system prompt** | Persona, scope, when to call a tool, when to hand off. Pronouns resolve to the focused item. Policy answers avoid internal section titles |
 | **Tools (data)** | Exact price, stock, search, and a verified order lookup. New hits are merged into memory |
 | **Tools (policy)** | `search_store_policies` over the markdown |
-| **Guardrails** | High-confidence injection patterns only. Price text checked against tool output and revalidated memory. Orders are not enumerated |
+| **Guardrails** | Injection patterns; price text checked against tool output and revalidated memory |
 
 ## Decisions
 
-**Tools for numbers, search for policies.** A price or a stock count has to match the CSV exactly. Embeddings blur SKUs and are a bad place to read a price. The policy document is one small markdown file, so a lexical match on the section is enough. Embeddings become worth it when that document grows, changes often, or has to be retrieved across languages.
+**Tools for numbers, search for policies.** A price or a stock count has to match the CSV exactly. The policy document is one small markdown file, so lexical section search is enough.
 
-**No agent framework.** The loop is the OpenAI SDK plus a few modules: prompt, tools, memory, checks. LangChain, and the Vercel AI SDK, would hide that loop. The AI SDK is a TypeScript library for streaming and tool loops. This agent is Python. OpenRouter is not that library. It is an OpenAI-compatible gateway: one key, one bill, and a model id you can swap. It does not make the service more reliable. The request gains a hop, and the retry only covers timeout and 429/5xx of the provider already called. It does not fail over to a second host. The default is Gemini, called directly, for that reason. OpenRouter and OpenAI stay as a config change (`EMPORIO_LLM_PROVIDER`), not as a second stack.
+**No agent framework.** The loop is the OpenAI SDK plus modules: prompt, tools, memory, checks.
 
-**Gemini's tool turns need their extra fields.** The OpenAI-compatible Gemini endpoint attaches thought signatures on `extra_content`. Dropping them makes the next tool call fail. The client copies those fields back onto the assistant message. Error bodies from that endpoint sometimes arrive as a list. The panel shows the string inside, not the raw object.
+**Gemini's tool turns need their extra fields.** Thought signatures on `extra_content` are copied back on the assistant message.
 
-**The injection filter is narrow.** It blocks obvious prompt-injection templates before the model runs. It does not block off-topic talk with a keyword list. That list false-positives in Portuguese, including a plural such as "violões" or a sentence that only mentions a price. Scope is the system prompt. A refusal for a recipe is model behavior, checked in the live eval, not a regex.
+**The price is checked after the sentence exists.** Unverified amounts are replaced; catalog intent ensures listing questions still hit `search_products` first.
 
-**The price is checked after the sentence exists.** The reply may only contain amounts that a tool returned, or that session memory re-read from the catalog. Anything else is replaced before the customer sees it.
+**Orders are verified, not enumerated.**
 
-**Orders are verified, not enumerated.** `get_order_status` returns detail only when the lookup matches. A miss does not reveal whether the id exists.
+**The catalog is synthetic, and labeled as such.**
 
-**The web tier forgets the process, not the item.** Each panel message is a new process, so earlier tool results are not sitting in RAM. The browser sends back the SKUs already resolved. The server ignores any price in that payload and reads the CSV again. "Esse", "ele", and "já falei" stay on the focused item, and the model is not asked to request the SKU a second time.
+## Known limitations and next steps
 
-**The panel is a counter, not a workspace.** The composer stays focused after Enter. Disabling the field was what moved the caret out of it. The customer sees which tool is running, then the reply, which is already price-checked. Assistant text is a small markdown subset, parsed in the client: headings, lists, bold, italic, code, quotes, and links. The store phone becomes a `tel` link. The parser does not emit raw HTML. The primary button uses dark text on the orange, because white on that orange failed WCAG AA. Reduced motion shows the whole reply at once. While a request is in flight, Stop replaces Send. Suggestions appear only before the first message.
+- No persisted chat beyond session memory in the browser; no CRM or ticket system beyond `escalate_to_human` JSON.
+- Policy retrieval is lexical, not semantic; one markdown file only.
+- Live quality depends on the configured model; live eval must be re-run when the model or prompt changes.
+- Catalog data is static CSV; production would sync from the shop system and keep tools as the only price surface.
+- With more time: OpenTelemetry on tool latency/errors, scheduled live eval, richer return workflow tied to order channel in data, and semantic policy search when the doc grows.
 
-**The catalog is synthetic, and labeled as such.** The official CSV and PDF were not in the handoff. Column names go through aliases, so a real export can replace the files without a rewrite of the tools.
+## Uso de assistentes de código (workflow)
 
-**Left out on purpose.** No WhatsApp, no accounts, no persisted sessions, no vector index. If this were the real shop, the next work would be traces for model latency and tool errors, the routing eval on every change, the live eval on a schedule, and the catalog synced from the shop system with the tools kept as the only price surface.
+This repository was built iteratively with **Cursor** (agent mode and Cloud / background agents), not by pasting one-shot answers into files.
 
-The architecture and the review of these choices are Tiago's. Cursor implemented them and ran the iterations.
+1. **Planning and scope** — Tiago shaped architecture (tools vs policies, memory on the web tier, price guard) in `DESIGN.md` and the README; agents implemented against that contract.
+2. **Implementation** — Cursor agents edited Python (`emporio/`), the Next panel (`web/`), eval, and tests in small commits. Early history on `main` is mostly agent-generated diffs reviewed by Tiago.
+3. **Rules and skills** — Workspace rules (e.g. Grafana assistant) and Cursor skills for testing and debugging guided agents; MCP servers (GitHub, Vercel) were used for deployment and repo context where available.
+4. **Validation loop** — `make test`, routing eval, preflight injection cases, then live eval and `make record-examples` with a real `GEMINI_API_KEY`. Example transcripts are only accepted from that recorder; Tiago rejected hand-edited “demo” replies.
+5. **Review** — Tiago verified technical decisions, panel UX, and eval honesty; agents fixed regressions (e.g. catalog search vs price guard) from failing live scenarios.
+
+Frontier models (e.g. Gemini 2.5 Flash via the configured API) power the **product** agent; Cursor’s own models power the **coding** agents that maintain this repo.
 
 ## Layout
 
