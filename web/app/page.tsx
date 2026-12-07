@@ -257,10 +257,16 @@ export default function ChatPage() {
     field.style.height = `${Math.min(field.scrollHeight, 144)}px`;
   }, [input]);
 
-  const pinThread = useCallback(() => {
+  const pinThread = useCallback((force = false) => {
     const thread = threadRef.current;
-    if (!thread || !stickRef.current) return;
+    if (!thread) return;
     const next = Math.max(0, thread.scrollHeight - thread.clientHeight);
+    const leftOurPin = pinnedTop.current != null && Math.abs(thread.scrollTop - pinnedTop.current) > 8;
+    if (!force && leftOurPin && thread.scrollTop < next - 8) {
+      stickRef.current = false;
+      return;
+    }
+    if (!force && !stickRef.current) return;
     pinnedTop.current = next;
     if (Math.abs(thread.scrollTop - next) < 2) return;
     thread.scrollTop = next;
@@ -268,16 +274,37 @@ export default function ChatPage() {
 
   useLayoutEffect(() => {
     const latest = turns[turns.length - 1];
+    let force = false;
     if (latest?.content && latest.id !== anchoredId.current) {
       anchoredId.current = latest.id;
       stickRef.current = true;
+      force = true;
     }
-    pinThread();
+    pinThread(force);
   }, [turns, status, slow, pinThread]);
 
   useEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
+
+    const releaseIfUp = () => {
+      if (thread.scrollTop > 0) stickRef.current = false;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) releaseIfUp();
+    };
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "ArrowUp" || event.key === "PageUp" || event.key === "Home") releaseIfUp();
+    };
+    let touchY = 0;
+    const onTouchStart = (event: TouchEvent) => {
+      touchY = event.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const nextY = event.touches[0]?.clientY ?? touchY;
+      if (nextY > touchY) releaseIfUp();
+      touchY = nextY;
+    };
 
     const observer = new ResizeObserver(() => pinThread());
     const watch = () => {
@@ -287,10 +314,18 @@ export default function ChatPage() {
     watch();
     const mutations = new MutationObserver(watch);
     mutations.observe(thread, { childList: true });
+    thread.addEventListener("wheel", onWheel, { passive: true });
+    thread.addEventListener("keydown", onKey);
+    thread.addEventListener("touchstart", onTouchStart, { passive: true });
+    thread.addEventListener("touchmove", onTouchMove, { passive: true });
 
     return () => {
       observer.disconnect();
       mutations.disconnect();
+      thread.removeEventListener("wheel", onWheel);
+      thread.removeEventListener("keydown", onKey);
+      thread.removeEventListener("touchstart", onTouchStart);
+      thread.removeEventListener("touchmove", onTouchMove);
     };
   }, [pinThread]);
 
