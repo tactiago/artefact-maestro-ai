@@ -87,7 +87,7 @@ The panel is open on purpose. The Vercel Firewall allows 30 posts to `/api/chat`
 
 ## Example conversations
 
-`make record-examples` is what writes the transcripts. Assistant text is not hand-edited. The recorder is set up for five multi-turn scenarios (see `examples/README.md`). The files in `examples/` today are still the six single-turn recordings from 7 Dec 2026, 12:22 UTC. Run the command with `GEMINI_API_KEY` set to replace them. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
+`make record-examples` is what writes the transcripts. Assistant text is not hand-edited. The five files in `examples/` were recorded on 7 Dec 2026, 17:26–17:27 UTC, with `gemini-2.5-flash`. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
 
 ## How a turn works
 

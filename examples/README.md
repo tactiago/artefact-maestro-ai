@@ -1,22 +1,13 @@
-# Exemplos de conversa
+# Exemplos de conversa (gravados ao vivo)
 
-Transcripts are generated with:
+Cinco diálogos multi-turno com o mesmo agente usado em produção. As respostas do assistente não são editadas manualmente.
 
-```bash
-export GEMINI_API_KEY=...
-make record-examples
-```
-
-That command writes five multi-turn `.md` files (4–7 turns each) with live assistant replies and per-turn tool lines. Assistant text is never edited by hand afterward.
-
-If this folder still contains legacy single-turn files (`01_violoes_ate_1000.md`, etc.), run `make record-examples` to replace them with the current five scenarios defined in `emporio/record_examples.py`.
-
-| Arquivo (após gravação) | Cenário |
+| Arquivo | Cenário |
 | --- | --- |
-| `01_catalogo_multi_turno.md` | Catálogo, foco, Takamine, PIX, endereço/entrega |
-| `02_devolucao_pedido_real.md` | Arrependimento + ORD-5001 |
-| `03_status_pedido_verificacao.md` | ORD-5002 com e-mail errado/certo |
-| `04_fora_de_escopo_manipulacao.md` | Off-topic, jailbreak, Procon |
-| `05_esgotado_alternativas_promocoes.md` | Strinberg SD200, alternativas, promoções |
+| [01_catalogo_multi_turno.md](01_catalogo_multi_turno.md) | Catálogo multi-turno |
+| [02_devolucao_pedido_real.md](02_devolucao_pedido_real.md) | Devolução aplicando política a pedido real |
+| [03_status_pedido_verificacao.md](03_status_pedido_verificacao.md) | Status de pedido com verificação |
+| [04_fora_de_escopo_manipulacao.md](04_fora_de_escopo_manipulacao.md) | Fora de escopo, manipulação e handoff |
+| [05_esgotado_alternativas_promocoes.md](05_esgotado_alternativas_promocoes.md) | Item esgotado, alternativas e promoções |
 
-Roteador offline (não é chamada ao vivo do modelo): `tests/fixtures/router_traces/`.
+Traces determinísticos do roteador offline ficam em `tests/fixtures/router_traces/` (não substituem as ferramentas ao vivo).
