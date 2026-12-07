@@ -8,7 +8,7 @@ A reviewer should open the **web panel**. The same agent also runs in the termin
 
 ## Web panel
 
-Production: _URL is filled in after the Vercel deploy._
+Production: [https://artefact-maestro-ai.vercel.app](https://artefact-maestro-ai.vercel.app)
 
 Ask it for a guitar under R$ 1.000, the store address, or how a return works. A question outside the shop is refused. An order is described only after the id and a matching customer detail check out. It does not list someone else's order.
 
