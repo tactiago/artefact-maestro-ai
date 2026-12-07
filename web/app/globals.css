@@ -229,8 +229,13 @@ a:hover {
   flex-direction: column;
   gap: 0.7rem;
   margin: 0;
+  min-width: 0;
   text-wrap: pretty;
   font-variant-numeric: tabular-nums;
+}
+
+.msg-body > * {
+  min-width: 0;
 }
 
 .msg-body p,
