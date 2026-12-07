@@ -276,11 +276,6 @@ a:hover {
   color: var(--accent-soft);
 }
 
-.msg.is-error .msg-body li::marker,
-.msg.is-error .msg-body a {
-  color: var(--danger);
-}
-
 .msg-body strong {
   font-weight: 600;
 }
@@ -289,8 +284,21 @@ a:hover {
   font-style: italic;
 }
 
-.msg-body a {
+.msg-body a,
+.msg-body a:visited {
+  color: var(--accent-soft);
   text-underline-offset: 0.15em;
+}
+
+.msg-body a:hover {
+  color: var(--text);
+}
+
+.msg.is-error .msg-body li::marker,
+.msg.is-error .msg-body a,
+.msg.is-error .msg-body a:visited,
+.msg.is-error .msg-body a:hover {
+  color: var(--danger);
 }
 
 .msg-body code {

@@ -17,7 +17,7 @@ type LinkKind = "web" | "mail" | "tel";
 
 const PHONE = /^\(\d{2}\)\s*\d{4,5}-\d{4}/;
 const EMAIL = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const URL = /^https?:\/\/[^\s<]+/i;
+const WEB_URL = /^https?:\/\/[^\s<]+/i;
 
 export function closeOpenMarks(text: string): string {
   const marks = text.split("**").length - 1;
@@ -222,7 +222,7 @@ function matchInline(
     };
   }
 
-  match = URL.exec(rest);
+  match = WEB_URL.exec(rest);
   if (match) {
     let length = match[0].length;
     while (length > "https://".length && /[.,;:!?)]$/.test(match[0][length - 1] ?? "")) length -= 1;
