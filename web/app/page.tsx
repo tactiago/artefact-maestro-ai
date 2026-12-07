@@ -67,6 +67,7 @@ function friendlyFailure(detail: string): string {
   if (/failed to fetch|networkerror|load failed/i.test(clean)) {
     return `Sem conexão. Tente de novo quando a rede voltar. ${phone}`;
   }
+  if (/muitas mensagens|só responde pelo painel/i.test(clean)) return clean;
   if (clean && clean.length < 180 && !/traceback|exception/i.test(clean)) {
     return clean.includes("3041") ? clean : `${clean} ${phone}`;
   }
@@ -129,6 +130,9 @@ export default function ChatPage() {
   const busyRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const stickRef = useRef(true);
+  const pinnedTop = useRef<number | null>(null);
+  const lastScrollTop = useRef(0);
+  const anchoredId = useRef(GREETING.id);
   const revealTimer = useRef<number | null>(null);
   const revealId = useRef<string | null>(null);
   const fullText = useRef<string | null>(null);
@@ -253,11 +257,42 @@ export default function ChatPage() {
     field.style.height = `${Math.min(field.scrollHeight, 144)}px`;
   }, [input]);
 
-  useLayoutEffect(() => {
+  const pinThread = useCallback(() => {
     const thread = threadRef.current;
     if (!thread || !stickRef.current) return;
-    thread.scrollTop = thread.scrollHeight;
-  }, [turns, status, slow]);
+    const next = Math.max(0, thread.scrollHeight - thread.clientHeight);
+    pinnedTop.current = next;
+    if (Math.abs(thread.scrollTop - next) < 2) return;
+    thread.scrollTop = next;
+  }, []);
+
+  useLayoutEffect(() => {
+    const latest = turns[turns.length - 1];
+    if (latest?.content && latest.id !== anchoredId.current) {
+      anchoredId.current = latest.id;
+      stickRef.current = true;
+    }
+    pinThread();
+  }, [turns, status, slow, pinThread]);
+
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread) return;
+
+    const observer = new ResizeObserver(() => pinThread());
+    const watch = () => {
+      observer.observe(thread);
+      for (const child of thread.children) observer.observe(child);
+    };
+    watch();
+    const mutations = new MutationObserver(watch);
+    mutations.observe(thread, { childList: true });
+
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, [pinThread]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -357,6 +392,12 @@ export default function ChatPage() {
           signal: controller.signal,
           cache: "no-store",
         });
+        if (response.status === 429 || response.status === 403) {
+          const data = (await response.json().catch(() => ({}))) as { error?: string };
+          throw new Error(
+            data.error || "Muitas mensagens em pouco tempo. Espere um pouco e continue a avaliação.",
+          );
+        }
         const contentType = response.headers.get("content-type") ?? "";
         if (!contentType.includes("text/event-stream")) {
           const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -433,7 +474,16 @@ export default function ChatPage() {
   function onThreadScroll() {
     const thread = threadRef.current;
     if (!thread) return;
-    stickRef.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 96;
+    const gap = thread.scrollHeight - thread.scrollTop - thread.clientHeight;
+    const previous = lastScrollTop.current;
+    lastScrollTop.current = thread.scrollTop;
+    const fromPin = pinnedTop.current != null && Math.abs(thread.scrollTop - pinnedTop.current) < 2;
+    if (fromPin) {
+      if (gap < 48) stickRef.current = true;
+      return;
+    }
+    if (thread.scrollTop < previous - 1) stickRef.current = false;
+    else if (gap < 48) stickRef.current = true;
   }
 
   const showSuggestions = !turns.some((turn) => turn.role === "user");

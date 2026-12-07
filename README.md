@@ -73,6 +73,18 @@ Vercel's Node runtime cannot start this Python package, so production does not s
 
 `GET /api/health` returns `{"ok": true}` when the catalog file is in the function. It does not call a model.
 
+The public panel is open on purpose, so the key is not protected by a login. Three limits keep a review comfortable and a script expensive to run:
+
+| Limit | Where | What a reviewer feels |
+| --- | --- | --- |
+| 30 messages / 10 min per IP, then a one-hour pause | Vercel Firewall, in front of the app | Nothing, unless someone is sending a message every few seconds |
+| 30 / 10 min and 80 / day per IP | The API, before it calls the model | The same pause, with a sentence in the chat. The daily count lives in that instance, so it is a brake, not a global ledger |
+| Output cap and a short history | The model call | A catalog answer still fits. A request for a long essay does not. Only the last 8 turns are sent |
+
+A page on another site cannot call the API: the browser marks that as cross-site, and production requires the request origin to be this host. A script can still pretend. The firewall counts the real client IP, not a header the script invents.
+
+The limit that still holds if all of the above is bypassed is the provider quota. Set a daily request cap, or a low spend cap, on this key in Google AI Studio. That refusal does not depend on this repository.
+
 ## How a turn works
 
 ```mermaid

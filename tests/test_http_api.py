@@ -11,6 +11,10 @@ def _client() -> TestClient:
     return TestClient(server.app)
 
 
+def setup_function() -> None:
+    server.GUARD.reset()
+
+
 def test_health_sees_catalog() -> None:
     body = _client().get("/api/health").json()
     assert body == {"ok": True}
@@ -60,3 +64,34 @@ def test_chat_streams_status_and_reply(monkeypatch) -> None:
     assert events[-1]["type"] == "reply"
     assert "Giannini" in events[-1]["text"]
     assert events[-1]["memory"]["focus_sku"] == "VIOL-001"
+
+
+def test_chat_rate_limit_stops_before_the_model(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("EMPORIO_RATE_BURST", "1")
+    monkeypatch.setattr(
+        server,
+        "run_turn",
+        lambda *args, **kwargs: {"ok": True, "reply": "ok", "memory": None},
+    )
+    client = _client()
+    assert client.post("/api/chat", json={"message": "oi"}).status_code == 200
+    limited = client.post("/api/chat", json={"message": "de novo"})
+    assert limited.status_code == 429
+    assert "Muitas mensagens" in limited.json()["error"]
+
+
+def test_cross_site_request_does_not_call_the_model(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        server,
+        "run_turn",
+        lambda *args, **kwargs: {"ok": True, "reply": "não devia", "memory": None},
+    )
+    response = _client().post(
+        "/api/chat",
+        json={"message": "oi"},
+        headers={"origin": "https://evil.test", "sec-fetch-site": "cross-site"},
+    )
+    assert response.status_code == 403
+    assert "painel" in response.json()["error"]

@@ -17,8 +17,18 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from emporio.json_chat import run_turn
 from emporio.paths import data_dir
+from emporio.public_guard import (
+    ORIGIN_MESSAGE,
+    RATE_LIMIT_MESSAGE,
+    UsageGuard,
+    client_ip,
+    same_origin_allowed,
+    trim_history,
+    trim_memory,
+)
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+GUARD = UsageGuard()
 
 MAX_MESSAGE = 4000
 
@@ -79,6 +89,20 @@ async def chat(request: Request) -> JSONResponse | StreamingResponse:
     if isinstance(history, JSONResponse):
         return history
 
+    if not same_origin_allowed(
+        request.headers,
+        require=os.getenv("EMPORIO_REQUIRE_ORIGIN") == "1",
+    ):
+        return JSONResponse({"ok": False, "error": ORIGIN_MESSAGE}, status_code=403)
+
+    decision = GUARD.check(client_ip(request.headers))
+    if not decision.allowed:
+        return JSONResponse(
+            {"ok": False, "error": RATE_LIMIT_MESSAGE},
+            status_code=429,
+            headers={"retry-after": str(decision.retry_after)},
+        )
+
     if not _provider_key():
         return JSONResponse(
             {
@@ -91,7 +115,11 @@ async def chat(request: Request) -> JSONResponse | StreamingResponse:
             status_code=503,
         )
 
-    payload = {"message": message, "history": history, "memory": body.get("memory")}
+    payload = {
+        "message": message,
+        "history": trim_history(history),
+        "memory": trim_memory(body.get("memory")),
+    }
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
 

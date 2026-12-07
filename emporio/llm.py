@@ -129,6 +129,22 @@ def explain_api_error(exc: APIStatusError) -> str:
     return text or "LLM request failed"
 
 
+def output_token_cap() -> int | None:
+    """Ceiling for one model call. Unset means the provider default.
+
+    Gemini 2.5 counts thinking tokens toward this budget, so the cap stays
+    high enough for a catalog answer and still stops a request for a long essay.
+    """
+    raw = os.getenv("EMPORIO_MAX_OUTPUT_TOKENS", "").strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        return None
+    return value if value > 0 else None
+
+
 def chat_completion_with_retry(
     client: OpenAI,
     *,
@@ -138,6 +154,7 @@ def chat_completion_with_retry(
     max_retries: int = DEFAULT_MAX_RETRIES,
 ) -> Any:
     last_error: Exception | None = None
+    cap = output_token_cap()
     for attempt in range(max_retries):
         try:
             return client.chat.completions.create(
@@ -145,6 +162,7 @@ def chat_completion_with_retry(
                 messages=messages,
                 tools=tools,
                 tool_choice="auto" if tools else None,
+                **({"max_tokens": cap} if cap else {}),
             )
         except (APITimeoutError, APIConnectionError, RateLimitError) as exc:
             last_error = exc
