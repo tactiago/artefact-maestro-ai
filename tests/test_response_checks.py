@@ -27,3 +27,28 @@ def test_customer_budget_does_not_wipe_verified_prices() -> None:
     )
     assert "699,00" in sanitized
     assert "1.000" in sanitized
+
+def test_pix_discounted_price_from_tool_is_allowed() -> None:
+    from emporio.response_checks import pix_discounted_prices
+
+    reply = "No PIX, o Takamine GD20 sai por R$ 2.089,05 (5% de desconto)."
+    allowed = {2199.0} | pix_discounted_prices({2199.0})
+    sanitized = block_unverified_price_claims(reply, allowed_prices=allowed)
+    assert "2.089,05" in sanitized
+
+
+def test_wrong_discount_still_blocked() -> None:
+    from emporio.response_checks import pix_discounted_prices
+
+    reply = "Com desconto ele sai por R$ 1.979,10."
+    allowed = {2199.0} | pix_discounted_prices({2199.0})
+    sanitized = block_unverified_price_claims(reply, allowed_prices=allowed)
+    assert "1.979,10" not in sanitized
+
+
+def test_pix_savings_amount_is_allowed() -> None:
+    from emporio.response_checks import pix_discounted_prices
+
+    reply = "No PIX ele fica por R$ 2.089,05 (uma economia de R$ 109,95)."
+    allowed = {2199.0} | pix_discounted_prices({2199.0})
+    assert "109,95" in block_unverified_price_claims(reply, allowed_prices=allowed)

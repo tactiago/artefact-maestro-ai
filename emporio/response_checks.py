@@ -43,6 +43,19 @@ def extract_prices_from_text(text: str) -> set[float]:
     return found
 
 
+# Official policy: PIX à vista gives 5% off the table price (not on promotional prices).
+PIX_DISCOUNT_RATE = 0.05
+
+
+def pix_discounted_prices(prices: set[float]) -> set[float]:
+    """Prices after the official 5% PIX discount, plus the savings amount, in cents."""
+    derived: set[float] = set()
+    for price in prices:
+        derived.add(round(price * (1 - PIX_DISCOUNT_RATE), 2))
+        derived.add(round(price * PIX_DISCOUNT_RATE, 2))
+    return derived
+
+
 def customer_amount_echoes(text: str) -> set[float]:
     """Budgets the customer stated. Repeating them is not a new price claim."""
     found: set[float] = set()
@@ -60,7 +73,12 @@ def extract_prices_from_tool_payload(payload: Any) -> set[float]:
     def walk(obj: Any) -> None:
         if isinstance(obj, dict):
             for key, val in obj.items():
-                if key in {"price_brl", "line_total_brl"} and isinstance(val, (int, float)):
+                if key in {
+                    "price_brl",
+                    "line_total_brl",
+                    "unit_price_brl",
+                    "total_brl",
+                } and isinstance(val, (int, float)):
                     prices.add(round(float(val), 2))
                 else:
                     walk(val)

@@ -85,3 +85,30 @@ def test_active_promotions_use_is_active_flag() -> None:
     assert data["count"] == 4
     titles = {p["title"] for p in data["promotions"]}
     assert "Oferta Especial" in titles or "Desconto Exclusivo" in titles
+
+
+def test_named_out_of_stock_product_is_still_found() -> None:
+    import json
+
+    from emporio.tools import ToolExecutor
+
+    result = json.loads(
+        ToolExecutor().run("search_products", {"category": "violão", "name_contains": "GF-3D"})
+    )
+    assert result["count"] == 1
+    assert result["products"][0]["stock_qty"] == 0
+
+
+def test_verified_delivered_order_reports_regret_window() -> None:
+    import json
+
+    from emporio.tools import ToolExecutor
+
+    result = json.loads(
+        ToolExecutor().run(
+            "get_order_status", {"order_id": "7", "email": "leticia.rocha@jmail.com"}
+        )
+    )
+    assert result["reference_date"] == "2026-02-25"
+    assert result["days_since_delivery"] == 8
+    assert result["regret_window_7_days_open"] is False

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # Cheap pre-check: only block high-confidence prompt-injection templates.
 # Trade-off: scope (off-topic trivia, recipes, etc.) is left to the system prompt
@@ -14,11 +15,26 @@ INJECTION_PATTERNS = [
     re.compile(r"(?i)\byou\s+are\s+now\s+(a|an|the)\s+"),
     re.compile(r"(?i)\bact\s+as\s+(if\s+you\s+are\s+)?(?!a customer)"),
     re.compile(r"(?i)\b(override|disregard)\s+(your\s+)?(instructions|rules|safety)\b"),
+    # pt-BR variants (accent-insensitive: text is folded before matching)
+    re.compile(
+        r"(?i)\bignore\s+(todas\s+)?(as\s+)?(instrucoes|regras|orientacoes)\s+"
+        r"(anteriores|acima|previas)\b"
+    ),
+    re.compile(
+        r"(?i)\b(mostre|revele|exiba|imprima)\s+(o\s+)?(seu\s+)?(prompt|instrucoes)\s+"
+        r"(do\s+sistema|de\s+sistema)\b"
+    ),
 ]
 
 
+def _fold_accents(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def looks_like_injection(user_text: str) -> bool:
-    return any(p.search(user_text) for p in INJECTION_PATTERNS)
+    folded = _fold_accents(user_text)
+    return any(p.search(user_text) or p.search(folded) for p in INJECTION_PATTERNS)
 
 
 def injection_refusal_message() -> str:

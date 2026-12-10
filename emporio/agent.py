@@ -34,6 +34,7 @@ from emporio.response_checks import (
     block_unverified_price_claims,
     customer_amount_echoes,
     is_price_guard_fallback,
+    pix_discounted_prices,
 )
 from emporio.tool_trace import collect_tool_events
 from emporio.tools import TOOL_DEFINITIONS, ToolExecutor
@@ -141,7 +142,10 @@ class ChatAgent:
         return outbound
 
     def _guard(self, reply: str) -> str:
-        allowed = allowed_prices_from_messages(self.messages) | trusted_prices(self.memory)
+        catalog_prices = allowed_prices_from_messages(self.messages)
+        allowed = (
+            catalog_prices | trusted_prices(self.memory) | pix_discounted_prices(catalog_prices)
+        )
         echoed: set[float] = set()
         for message in self.messages:
             content = message.get("content")

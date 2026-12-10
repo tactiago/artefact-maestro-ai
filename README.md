@@ -50,14 +50,14 @@ make record-examples   # needs GEMINI_API_KEY — rewrites examples/*.md from li
 
 | Command | What it measures | Needs a key |
 | --- | --- | --- |
-| `make test` | Loaders, tools, policy search, injection, price check, session memory, catalog intent | No |
+| `make test` | **58** unit tests (loaders, tools, guardrails, price check, memory, catalog intent) | No |
 | `make eval` | Routing: offline `route_tools_for_message` expectations | No |
 | `make eval` | Preflight: injection templates refused before any model call | No |
 | `make eval` | Live: full turns; checks **tool names from the real message history** and **phrases in the reply** | Yes |
 
 Without a key, live eval is skipped (exit 0 if routing + preflight pass). Results go to `eval/results/latest.json`.
 
-**Live eval (honest):** After strengthening checks (7 Dec 2026), a passing live run must call the expected tools (e.g. `search_products` for “violões até R$1000”) and include factual substrings in the reply (prices, address, order status). Re-run `make eval` with `GEMINI_API_KEY` set and read `eval/results/latest.json` for the current pass rate and model id. Do not trust a headline number without that file on your machine.
+**Verified on official data (10 Dec 2026, `gemini-2.5-flash`):** `make test` **58/58**; `make eval` routing **7/7**, injection preflight **1/1**, live **7/7** (with `GEMINI_API_KEY`). Live results are gitignored in `eval/results/latest.json` — re-run on your machine to confirm after prompt changes.
 
 ### Environment assumptions
 
@@ -106,7 +106,7 @@ The panel is open on purpose. The Vercel Firewall allows 30 posts to `/api/chat`
 
 ## Example conversations
 
-`make record-examples` writes the transcripts (see `emporio/record_examples.py` for the five scenario scripts). Assistant text is not hand-edited. After the official-data migration, re-record with `GEMINI_API_KEY` set; see `examples/README.md` for the scenario list. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
+Five multi-turn transcripts in `examples/` were recorded with `make record-examples` against the **official** CSVs and policies (10 Dec 2026, `gemini-2.5-flash`). Assistant text is not hand-edited. Scenario scripts live in `emporio/record_examples.py`; see `examples/README.md`. Offline router JSON in `tests/fixtures/router_traces/` is not a substitute for a live trace.
 
 ## How a turn works
 

@@ -12,6 +12,7 @@ from emporio.data.cleaning import normalize_category, normalize_sku, normalize_t
 from emporio.data.loaders import DataStore
 from emporio.llm import HUMAN_HANDOFF
 from emporio.policies import search_policies
+from emporio.reference_time import reference_date
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
@@ -235,6 +236,12 @@ class ToolExecutor:
         if args.get("name_contains"):
             needle = normalize_text(args["name_contains"]).lower()
             df = df[df["name"].str.lower().str.contains(re.escape(needle), na=False)]
+            # A named product that is out of stock must still be found, so the agent can
+            # say it is unavailable instead of claiming the store does not carry it.
+            if df.empty and in_stock_only is not False and "in_stock_only" not in args:
+                retry = dict(args)
+                retry["in_stock_only"] = False
+                return self._search_products(retry)
         limit = int(args.get("limit", 10))
         limit = max(1, min(limit, 25))
         df = df.sort_values("price_brl").head(limit)
@@ -345,6 +352,17 @@ class ToolExecutor:
         if len(items) == 1:
             payload["item"] = items[0]["name"]
             payload["quantity"] = items[0]["quantity"]
+        reference = reference_date()
+        payload["reference_date"] = reference.isoformat()
+        delivered_on = str(order.get("estimated_delivery") or "").strip()
+        if str(order["status"]) == "delivered" and delivered_on:
+            try:
+                days = (reference - date.fromisoformat(delivered_on[:10])).days
+            except ValueError:
+                days = None
+            if days is not None and days >= 0:
+                payload["days_since_delivery"] = days
+                payload["regret_window_7_days_open"] = days <= 7
         return json.dumps(payload, ensure_ascii=False)
 
     def _list_active_promotions(self, args: dict[str, Any]) -> str:
