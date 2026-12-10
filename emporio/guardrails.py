@@ -43,3 +43,14 @@ def injection_refusal_message() -> str:
         "Posso ajudar com instrumentos, pedidos, preços e políticas da Empório da Música. "
         "Se precisar falar com alguém da equipe, ligue (67) 3341-4444."
     )
+
+# Reply announces a hand-off to the human team ("vou te encaminhar...", "vou te conectar...").
+_HANDOFF_PROMISE = re.compile(
+    r"\b(vou|irei|vamos|posso)\s+(te\s+|lhe\s+)?(encaminhar|conectar|transferir|direcionar|passar)\b"
+    r"[^.!?\n]{0,80}?\b(equipe|atendimento|humano|humana|gerente|gestao)\b",
+    re.IGNORECASE,
+)
+
+
+def promises_human_handoff(reply: str) -> bool:
+    return bool(_HANDOFF_PROMISE.search(_fold_accents(reply)))

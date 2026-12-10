@@ -2,7 +2,7 @@
 
 **Objetivo:** Arrependimento com verificação do pedido 7 e aplicação do prazo CDC de 7 dias com a data de referência (25/02/2026).
 
-> **Gravado:** 2026-12-10 14:33 UTC | **Modelo:** gemini-2.5-flash (gemini)
+> **Gravado:** 2026-12-10 14:41 UTC | **Modelo:** gemini-2.5-flash (gemini)
 
 ### Turno 1
 
@@ -13,11 +13,11 @@ Me arrependi da minha compra, posso devolver meu pedido?
 - 🔧 tool: search_store_policies(query="arrependimento devolução") → 2 trecho(s) de política
 
 **Assistente:**
-Sim, você pode! Para compras online, o Código de Defesa do Consumidor garante o direito de arrependimento em até **7 dias corridos** após o recebimento do produto, sem precisar justificativa. 
+Sim, você pode solicitar a devolução! Conforme o Código de Defesa do Consumidor, nas compras online você tem até **7 dias corridos após o recebimento** do produto para exercer o direito de arrependimento, sem precisar dar justificativa. 
 
-Para que a devolução seja aceita, o instrumento precisa estar na embalagem original, sem sinais de uso, acompanhado de manuais. O frete de devolução fica por nossa conta e o reembolso é feito na mesma forma de pagamento em até 10 dias úteis após o recebimento e conferência do item aqui na loja.
+Para que a devolução seja aceita, o instrumento precisa estar na embalagem original, sem sinais de uso e com eventuais manuais. O frete de devolução por arrependimento fica por nossa conta, e o reembolso é feito na mesma forma de pagamento em até 10 dias úteis após o recebimento do produto de volta aqui na loja.
 
-Para darmos início ao processo, você poderia me informar o **número do seu pedido** junto com o seu **e-mail** ou **telefone cadastrado**? Assim eu verifico os prazos certinhos para você!
+Para darmos início ao processo, você poderia me informar o **número do seu pedido** e o **e-mail ou telefone** cadastrado na compra? Assim consigo verificar os prazos exatos para você!
 
 ### Turno 2
 
@@ -26,13 +26,16 @@ O pedido é 7 e meu e-mail é leticia.rocha@jmail.com
 
 **Ferramentas (execução ao vivo):**
 - 🔧 tool: get_order_status(order_id="7", email="leticia.rocha@jmail.com") → verificado — delivered
+- 🔧 tool: escalate_to_human(customer_summary="Cliente solicitou devolução do pedido 7 (Shelby SU-21S Soprano Sunburst), mas o prazo de 7 dias corridos do arrependimento expirou (entrega em 17/02/2026, hoje é 25/02/2026). Solicita atendimento humano.", reason="Prazo de arrependimento expirado e solicitação de atendimento humano") → ticket EMP-6BA9080B
 
 **Assistente:**
-Leticia, verifiquei aqui os dados do pedido 7 (referente ao ukulele *Shelby SU-21S Soprano Sunburst*). Como ele foi entregue no dia 17 de fevereiro e hoje já passamos da janela de 7 dias corridos (o prazo encerrou por volta do dia 24), o prazo para devolução por arrependimento expirou.
+Leticia, verifiquei aqui os dados do seu pedido nº 7 (referente ao ukulele Shelby SU-21S Soprano Sunburst), que foi entregue no dia 17/02/2026. 
 
-Como você precisa de uma exceção ou atendimento especial para esse caso, vou te encaminhar para nossa equipe humana para que possam avaliar o seu atendimento com todo o carinho. 
+Como já se passaram 8 dias desde a entrega, o prazo de 7 dias corridos estabelecido pelo Código de Defesa do Consumidor para a devolução por arrependimento infelizmente já se encerrou.
 
-Vou te conectar com nossa equipe: telefone **(67) 3341-4444** ou **contato@emporiodamusica.com.br**. Nosso horário comercial é de segunda a sexta, das 9h às 18h, e aos sábados, das 9h às 13h. Se preferir, posso registrar sua solicitação de atendimento humano por aqui também! O que acha?
+Abri um atendimento para verificarmos se há alguma outra forma de te auxiliar com esse caso (ticket **EMP-6BA9080B**).
+
+Vou te conectar com nossa equipe: telefone **(67) 3341-4444** ou **contato@emporiodamusica.com.br**. Horário comercial: seg–sex 9h–18h, sáb 9h–13h.
 
 ### O que este exemplo demonstra
 

@@ -23,7 +23,7 @@ python -m pip install -e ".[dev]"
 cp .env.example .env            # set GEMINI_API_KEY
 make chat                       # terminal
 cd web && npm install && npm run dev   # panel at http://127.0.0.1:43123
-make test                       # 58 unit tests, no key needed
+make test                       # 62 unit tests, no key needed
 make eval                       # routing + preflight offline; live pass needs a key
 make record-examples            # re-records examples/*.md from a live model
 ```
@@ -39,6 +39,8 @@ Provider: Gemini by default (`gemini-2.5-flash`). OpenRouter and OpenAI remain a
 | Official data model | Products joined to `categories.csv`; orders split into `orders.csv` + `order_items.csv`; promotions per product with `is_active`; product `status` in price lookup. |
 | Order verification | `get_order_status` requires order id + **e-mail or phone**; returns tracking, delivery estimate, and **regret-window** fields for CDC 7-day returns. |
 | Price guard | Allows catalog prices, PIX 5% derivatives, and verified order line/total amounts from tool JSON. |
+| PIX and promo prices from tools | `get_product_price` returns `pix_price_brl` (table price − 5%; not for items with an active promotion). `list_active_promotions` returns `original_price_brl`, `promotional_price_brl` and `discount_percent`, as the manual asks. |
+| Human hand-off | If a reply offers to hand off to the human team for a verified order whose CDC 7-day window closed, and `escalate_to_human` was not called, the agent asks the model to call it and regenerates the reply. |
 | Reference time | Default **2026-02-25 14:30** America/Campo_Grande. |
 | Scope | Instruments only; Portuguese injection patterns; off-scope answers must not leak trivia. |
 | Public panel | Rate limits + Gemini spend cap (unchanged from v1 delivery). |
@@ -47,7 +49,7 @@ Provider: Gemini by default (`gemini-2.5-flash`). OpenRouter and OpenAI remain a
 
 | Suite | Result (official data, 10 Dec 2026) |
 |---|---|
-| `make test` | **58/58 passed** |
+| `make test` | **62/62 passed** |
 | `make eval` routing | **7/7** |
 | `make eval` preflight (injection) | **1/1** |
 | `make eval` live (`gemini-2.5-flash`) | **7/7** (requires `GEMINI_API_KEY`) |

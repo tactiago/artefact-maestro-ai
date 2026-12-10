@@ -50,14 +50,14 @@ make record-examples   # needs GEMINI_API_KEY — rewrites examples/*.md from li
 
 | Command | What it measures | Needs a key |
 | --- | --- | --- |
-| `make test` | **58** unit tests (loaders, tools, guardrails, price check, memory, catalog intent) | No |
+| `make test` | **62** unit tests (loaders, tools, guardrails, price check, memory, catalog intent) | No |
 | `make eval` | Routing: offline `route_tools_for_message` expectations | No |
 | `make eval` | Preflight: injection templates refused before any model call | No |
 | `make eval` | Live: full turns; checks **tool names from the real message history** and **phrases in the reply** | Yes |
 
 Without a key, live eval is skipped (exit 0 if routing + preflight pass). Results go to `eval/results/latest.json`.
 
-**Verified on official data (10 Dec 2026, `gemini-2.5-flash`):** `make test` **58/58**; `make eval` routing **7/7**, injection preflight **1/1**, live **7/7** (with `GEMINI_API_KEY`). Live results are gitignored in `eval/results/latest.json` — re-run on your machine to confirm after prompt changes.
+**Verified on official data (10 Dec 2026, `gemini-2.5-flash`):** `make test` **62/62**; `make eval` routing **7/7**, injection preflight **1/1**, live **7/7** (with `GEMINI_API_KEY`). Live results are gitignored in `eval/results/latest.json` — re-run on your machine to confirm after prompt changes.
 
 ### Environment assumptions
 

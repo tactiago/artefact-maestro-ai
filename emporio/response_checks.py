@@ -78,6 +78,10 @@ def extract_prices_from_tool_payload(payload: Any) -> set[float]:
                     "line_total_brl",
                     "unit_price_brl",
                     "total_brl",
+                    "pix_price_brl",
+                    "pix_savings_brl",
+                    "original_price_brl",
+                    "promotional_price_brl",
                 } and isinstance(val, (int, float)):
                     prices.add(round(float(val), 2))
                 else:

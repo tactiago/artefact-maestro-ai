@@ -74,7 +74,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "name": "get_order_status",
             "description": (
                 "Consulta status de um pedido. Requer order_id (ex.: 8) e "
-                "email OU telefone do cliente para verificação. "
+                "email OU telefone do cliente para verificação "
+                "(o cadastro oficial não tem CPF; não peça CPF). "
                 "Sem verificação não retorna detalhes (proteção de dados)."
             ),
             "parameters": {
@@ -85,10 +86,6 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "phone": {
                         "type": "string",
                         "description": "Telefone cadastrado (com DDD) ou últimos 4 dígitos",
-                    },
-                    "cpf_last_two": {
-                        "type": "string",
-                        "description": "Dois últimos dígitos do CPF (somente se existir no cadastro)",
                     },
                 },
                 "required": ["order_id"],
@@ -168,6 +165,38 @@ def _normalize_order_id(value: str) -> str:
 
 def _phone_digits(value: str) -> str:
     return re.sub(r"\D", "", normalize_text(value))
+
+
+
+def _active_promotions_by_sku(store: Any) -> dict[str, dict[str, Any]]:
+    """Active promotions (is_active) keyed by product sku."""
+    promos: dict[str, dict[str, Any]] = {}
+    for _, row in store.promotions.iterrows():
+        if "is_active" in row.index and not bool(row["is_active"]):
+            continue
+        sku = str(row.get("product_id", ""))
+        if sku and sku not in promos:
+            promos[sku] = {
+                "promo_id": row["promo_id"],
+                "title": row["title"],
+                "discount_percent": int(row["discount_percent"]),
+            }
+    return promos
+
+
+def _pix_fields(price: float, has_active_promo: bool) -> dict[str, Any]:
+    """Official policy: PIX 5% off the table price, not on promotional prices."""
+    if has_active_promo:
+        return {
+            "pix_discount_applicable": False,
+            "pix_note": "Desconto PIX de 5% não se aplica a preço promocional.",
+        }
+    return {
+        "pix_discount_applicable": True,
+        "pix_discount_percent": 5,
+        "pix_price_brl": round(price * 0.95, 2),
+        "pix_savings_brl": round(price * 0.05, 2),
+    }
 
 
 class ToolExecutor:
@@ -264,19 +293,27 @@ class ToolExecutor:
             )
         row = match.iloc[0]
         status = str(row.get("status", "active"))
-        return json.dumps(
-            {
-                "ok": True,
-                "found": True,
-                "sku": row["sku"],
-                "name": row["name"],
-                "price_brl": float(row["price_brl"]),
-                "stock_qty": int(row["stock_qty"]),
-                "in_stock": bool(row["stock_qty"] > 0),
-                "status": status,
-            },
-            ensure_ascii=False,
-        )
+        active_promos = _active_promotions_by_sku(self.store)
+        promo = active_promos.get(str(row["sku"]))
+        payload: dict[str, Any] = {
+            "ok": True,
+            "found": True,
+            "sku": row["sku"],
+            "name": row["name"],
+            "price_brl": float(row["price_brl"]),
+            "stock_qty": int(row["stock_qty"]),
+            "in_stock": bool(row["stock_qty"] > 0),
+            "status": status,
+        }
+        if promo is not None:
+            pct = promo["discount_percent"]
+            payload["active_promotion"] = {
+                "title": promo["title"],
+                "discount_percent": pct,
+                "promotional_price_brl": round(float(row["price_brl"]) * (1 - pct / 100), 2),
+            }
+        payload.update(_pix_fields(float(row["price_brl"]), promo is not None))
+        return json.dumps(payload, ensure_ascii=False)
 
     def _verify_customer(self, cust: pd.Series, args: dict[str, Any]) -> bool:
         email = str(args.get("email", "")).strip().lower()
@@ -378,15 +415,20 @@ class ToolExecutor:
                     continue
             sku = str(row.get("product_id", ""))
             name = products.loc[sku]["name"] if sku and sku in products.index else sku
-            promos.append(
-                {
-                    "promo_id": row["promo_id"],
-                    "title": row["title"],
-                    "discount_percent": int(row["discount_percent"]),
-                    "product_sku": sku,
-                    "product_name": name,
-                }
-            )
+            entry: dict[str, Any] = {
+                "promo_id": row["promo_id"],
+                "title": row["title"],
+                "discount_percent": int(row["discount_percent"]),
+                "product_sku": sku,
+                "product_name": name,
+            }
+            if sku and sku in products.index:
+                original = float(products.loc[sku]["price_brl"])
+                pct = int(row["discount_percent"])
+                # Manual: always present original price, promotional price and percentage.
+                entry["original_price_brl"] = original
+                entry["promotional_price_brl"] = round(original * (1 - pct / 100), 2)
+            promos.append(entry)
         return json.dumps(
             {"ok": True, "count": len(promos), "promotions": promos},
             ensure_ascii=False,

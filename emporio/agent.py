@@ -6,7 +6,11 @@ from collections.abc import Callable
 from typing import Any
 
 from emporio.catalog_intent import infer_catalog_search_args, is_open_catalog_query
-from emporio.guardrails import injection_refusal_message, looks_like_injection
+from emporio.guardrails import (
+    injection_refusal_message,
+    looks_like_injection,
+    promises_human_handoff,
+)
 from emporio.llm import (
     HUMAN_HANDOFF,
     SYSTEM_PROMPT,
@@ -55,6 +59,11 @@ def _notify(on_status: StatusFn | None, text: str) -> None:
     if on_status is not None:
         on_status(text)
 
+
+_HANDOFF_NUDGE = (
+    "Sua resposta anterior oferecia encaminhar o cliente ao atendimento humano sem registrar o caso. "
+    "Chame escalate_to_human agora e então responda ao cliente com os contatos oficiais da equipe."
+)
 
 _IDENTITY_NUDGE = (
     "O item já está na memória da sessão. "
@@ -158,6 +167,45 @@ class ChatAgent:
             echoed_prices=echoed,
         )
 
+    def _promises_handoff_without_escalation(self, reply: str) -> bool:
+        """The reply says it will hand off, but escalate_to_human was not called this turn."""
+        if not promises_human_handoff(reply):
+            return False
+        if self._called_tool_this_turn("escalate_to_human"):
+            return False
+        # Only enforce the escalation for a verified order whose CDC 7-day regret window
+        # already closed; other hand-off offers stay with the model.
+        return self._turn_has_closed_regret_window()
+
+    def _turn_has_closed_regret_window(self) -> bool:
+        last_user = max(
+            (i for i, m in enumerate(self.messages) if m.get("role") == "user"),
+            default=0,
+        )
+        for message in self.messages[last_user:]:
+            if message.get("role") != "tool":
+                continue
+            try:
+                payload = json.loads(str(message.get("content") or ""))
+            except json.JSONDecodeError:
+                continue
+            if isinstance(payload, dict) and payload.get("regret_window_7_days_open") is False:
+                return True
+        return False
+
+    def _called_tool_this_turn(self, name: str) -> bool:
+        last_user = max(
+            (i for i, m in enumerate(self.messages) if m.get("role") == "user"),
+            default=0,
+        )
+        for message in self.messages[last_user:]:
+            if message.get("role") != "assistant":
+                continue
+            for tc in message.get("tool_calls") or []:
+                if (tc.get("function") or {}).get("name") == name:
+                    return True
+        return False
+
     def _had_tool(self, name: str) -> bool:
         return any(event.get("tool") == name for event in self.tool_events())
 
@@ -207,7 +255,9 @@ class ChatAgent:
         on_status: StatusFn | None,
         allow_identity_retry: bool,
         extra: list[dict[str, Any]] | None = None,
+        force_tool: str | None = None,
     ) -> str:
+        handoff_retry_done = force_tool == "escalate_to_human"
         catalog_args = infer_catalog_search_args(self._active_user_text)
         direct_policy = policy_tool_queries(self._active_user_text)
         for round_idx in range(self.max_tool_rounds):
@@ -218,6 +268,8 @@ class ChatAgent:
             if extra:
                 outbound = outbound + extra
             tool_choice: Any = "auto"
+            if force_tool and not self._called_tool_this_turn(force_tool):
+                tool_choice = {"type": "function", "function": {"name": force_tool}}
             if (
                 catalog_args
                 and not self._had_tool("search_products")
@@ -281,6 +333,19 @@ class ChatAgent:
                         extra=[{"role": "user", "content": _IDENTITY_NUDGE}],
                     )
                 guarded = self._guard(raw)
+                if not handoff_retry_done and self._promises_handoff_without_escalation(guarded):
+                    # Gemini rejects synthetic function calls (no thought signature), so ask the
+                    # model to call escalate_to_human itself and regenerate the reply.
+                    handoff_retry_done = True
+                    self.messages.pop()
+                    return self._generate(
+                        client,
+                        model,
+                        on_status=on_status,
+                        allow_identity_retry=allow_identity_retry,
+                        extra=[{"role": "user", "content": _HANDOFF_NUDGE}],
+                        force_tool="escalate_to_human",
+                    )
                 if (
                     is_price_guard_fallback(guarded)
                     and catalog_args

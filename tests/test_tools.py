@@ -112,3 +112,44 @@ def test_verified_delivered_order_reports_regret_window() -> None:
     assert result["reference_date"] == "2026-02-25"
     assert result["days_since_delivery"] == 8
     assert result["regret_window_7_days_open"] is False
+
+
+def test_price_lookup_includes_pix_price() -> None:
+    import json
+
+    from emporio.tools import ToolExecutor
+
+    data = json.loads(ToolExecutor().run("get_product_price", {"sku_or_name": "Takamine GD20"}))
+    assert data["price_brl"] == 2199.0
+    assert data["pix_discount_applicable"] is True
+    assert data["pix_price_brl"] == 2089.05
+
+
+def test_price_lookup_promo_item_has_no_pix_discount() -> None:
+    import json
+
+    from emporio.tools import ToolExecutor
+
+    data = json.loads(ToolExecutor().run("get_product_price", {"sku_or_name": "94"}))
+    assert data["pix_discount_applicable"] is False
+    assert data["active_promotion"]["promotional_price_brl"] == 5519.08
+
+
+def test_active_promotions_include_original_and_promotional_price() -> None:
+    import json
+
+    from emporio.tools import ToolExecutor
+
+    data = json.loads(ToolExecutor().run("list_active_promotions", {}))
+    prices = {
+        p["product_sku"]: (
+            p["original_price_brl"],
+            p["discount_percent"],
+            p["promotional_price_brl"],
+        )
+        for p in data["promotions"]
+    }
+    assert prices["127"] == (359.0, 10, 323.1)
+    assert prices["121"] == (549.0, 20, 439.2)
+    assert prices["90"] == (2399.0, 18, 1967.18)
+    assert prices["94"] == (5999.0, 8, 5519.08)
