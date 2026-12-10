@@ -6,7 +6,7 @@ const policy = `Com certeza! De acordo com a nossa política de **Trocas, devolu
 * **Para compras feitas pelo site (e-commerce):** Você tem até **7 dias corridos** a contar da data de recebimento.
 * **Para compras feitas na loja física:** O prazo para troca é de até **7 dias**.
 
-Escreva para sac@emporiodamusica.com.br ou ligue (67) 3041-5500.`;
+Escreva para sac@emporiodamusica.com.br ou ligue (67) 3341-4444.`;
 
 const blocks = parseChatMarkdown(policy);
 assert.equal(blocks.length, 3);

@@ -9,9 +9,9 @@ def test_blocks_unauthorized_price() -> None:
 
 
 def test_allows_price_from_tool() -> None:
-    reply = "O Takamine GD20 está R$ 1.899,00 com estoque."
-    sanitized = block_unverified_price_claims(reply, allowed_prices={1899.0})
-    assert "1.899,00" in sanitized
+    reply = "O Takamine GD20 está R$ 2.199,00 com estoque."
+    sanitized = block_unverified_price_claims(reply, allowed_prices={2199.0})
+    assert "2.199,00" in sanitized
 
 
 def test_thousand_separator_without_cents_is_one_thousand() -> None:

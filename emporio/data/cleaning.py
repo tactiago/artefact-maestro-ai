@@ -26,13 +26,28 @@ def normalize_category(value: Any) -> str:
         "baixos": "baixo",
         "teclado": "teclado",
         "teclados": "teclado",
+        "teclados e pianos": "teclado",
         "bateria": "bateria",
+        "baterias e percussão": "bateria",
+        "baterias e percussao": "bateria",
+        "ukulele": "ukulele",
+        "ukuleles": "ukulele",
+        "instrumentos de sopro (madeiras)": "sopro",
+        "instrumentos de sopro (metais)": "sopro",
+        "cordas orquestrais": "cordas",
         "acessorio": "acessório",
         "acessórios": "acessório",
         "acessorios": "acessório",
     }
-    stripped = text.rstrip("s") if text not in mapping else text
-    return mapping.get(text, mapping.get(stripped, text))
+    if text in mapping:
+        return mapping[text]
+    stripped = text.rstrip("s")
+    return mapping.get(stripped, text)
+
+
+def infer_brand_from_name(name: str) -> str:
+    parts = normalize_text(name).split()
+    return parts[0] if parts else ""
 
 
 def parse_price_brl(value: Any) -> float:

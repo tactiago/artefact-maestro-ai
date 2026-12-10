@@ -2,18 +2,29 @@
   {
     "tool": "get_order_status",
     "args": {
-      "order_id": "ORD-5002",
-      "email": "bruno.costa@email.com"
+      "order_id": "8",
+      "email": "anacarol.ferreira@coldmail.com"
     },
     "result": {
       "ok": true,
       "verified": true,
-      "order_id": "ORD-5002",
-      "status": "em_transporte",
-      "order_date": "2025-11-28",
-      "item": "Guitarra Tagima TG-530",
-      "quantity": 1,
-      "line_total_brl": 1299.0
+      "order_id": "8",
+      "status": "shipped",
+      "order_date": "2026-02-15",
+      "total_brl": 349.9,
+      "payment_method": "debit",
+      "tracking_code": "BRJL5544332BR",
+      "estimated_delivery": "2026-02-28",
+      "items": [
+        {
+          "sku": "120",
+          "name": "Kala KA-C Concert Mogno",
+          "quantity": 1,
+          "unit_price_brl": 349.9
+        }
+      ],
+      "item": "Kala KA-C Concert Mogno",
+      "quantity": 1
     }
   }
 ]

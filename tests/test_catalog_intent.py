@@ -43,7 +43,7 @@ def test_catalog_injects_search_when_model_skips_tool() -> None:
             [
                 text_reply("O Giannini custa R$ 620,00 e o Michael R$ 699,00."),
                 text_reply(
-                    "Até R$ 1.000 com estoque, o mais em conta é o Violão PHX VS-20 por R$ 329,90."
+                    "Até R$ 1.000 com estoque, o mais em conta é o Tagima Memphis AC-39 por R$ 429,90."
                 ),
             ]
         ),
@@ -53,5 +53,5 @@ def test_catalog_injects_search_when_model_skips_tool() -> None:
     tools = [event["tool"] for event in agent.tool_events()]
     assert "search_products" in tools
     assert "modelo ou SKU" not in reply
-    assert "329,90" in reply or "329,9" in reply
+    assert "429,90" in reply or "429,9" in reply
     assert any(event.get("synthetic") for event in agent.tool_events())

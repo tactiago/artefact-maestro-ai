@@ -8,7 +8,7 @@ Painel web de atendimento da loja de instrumentos Empório da Música, em Campo 
 
 ## Audience and voice
 
-Cliente da loja, não um operador interno. Frases curtas, pt-BR, tratamento por “você”. Dinheiro em R$, telefone (67) 3041-5500. Sem gíria forçada e sem emoji na interface (assumed).
+Cliente da loja, não um operador interno. Frases curtas, pt-BR, tratamento por “você”. Dinheiro em R$, telefone (67) 3341-4444. Sem gíria forçada e sem emoji na interface (assumed).
 
 ## Mood
 

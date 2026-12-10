@@ -24,12 +24,12 @@ def text_reply(content: str) -> SimpleNamespace:
 def test_policy_search_address() -> None:
     hits = search_policies("endereço loja Campo Grande")
     blob = " ".join(h["excerpt"] for h in hits)
-    assert "Afonso Pena" in blob
+    assert "14 de Maio" in blob
 
 
 def test_address_question_records_policy_search_when_model_skips_tool() -> None:
-    skipped = "Ficamos na Av. Afonso Pena, 2847."
-    grounded = "A loja fica na Av. Afonso Pena, 2847 — Centro."
+    skipped = "Ficamos na Rua 14 de Maio, 3200."
+    grounded = "A loja fica na Rua 14 de Maio, 3200 — Centro."
     agent = ChatAgent(
         client=ScriptedClient([text_reply(skipped), text_reply(grounded)]),
         model="test",

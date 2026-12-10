@@ -60,7 +60,7 @@ function historyFrom(turns: Turn[]): { user: string; assistant: string }[] {
 
 function friendlyFailure(detail: string): string {
   const clean = detail.replace(/\s+/g, " ").trim();
-  const phone = "Se precisar agora, ligue (67) 3041-5500, ramal 2.";
+  const phone = "Se precisar agora, ligue (67) 3341-4444.";
   if (/api key/i.test(clean)) {
     return `O atendimento está sem chave de API no servidor. Configure o segredo e tente de novo. ${phone}`;
   }
@@ -69,7 +69,7 @@ function friendlyFailure(detail: string): string {
   }
   if (/muitas mensagens|só responde pelo painel/i.test(clean)) return clean;
   if (clean && clean.length < 180 && !/traceback|exception/i.test(clean)) {
-    return clean.includes("3041") ? clean : `${clean} ${phone}`;
+    return clean.includes("3341") ? clean : `${clean} ${phone}`;
   }
   return `Não consegui consultar a loja. Tente de novo. ${phone}`;
 }

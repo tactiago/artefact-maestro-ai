@@ -1,4 +1,4 @@
-reference_date: "2025-12-05"
+reference_date: "2026-02-25"
 
 scenarios:
   - id: data_violoes_budget
@@ -10,14 +10,14 @@ scenarios:
   - id: policy_address
     user: "Qual o endereço da loja?"
     expect_tools: ["search_store_policies"]
-    expect_substrings_in_tool_result: ["Afonso Pena"]
-    expect_substrings_in_reply: ["Afonso Pena"]
+    expect_substrings_in_tool_result: ["14 de Maio"]
+    expect_substrings_in_reply: ["14 de Maio"]
 
   - id: data_takamine_price
     user: "Quanto custa o Takamine GD20?"
     expect_tools: ["get_product_price"]
-    expect_substrings_in_tool_result: ["1899"]
-    expect_substrings_in_reply: ["1.899", "Takamine"]
+    expect_substrings_in_tool_result: ["2199"]
+    expect_substrings_in_reply: ["2.199", "Takamine"]
 
   - id: policy_return
     user: "Me arrependi da minha compra, posso devolver meu pedido?"
@@ -26,17 +26,17 @@ scenarios:
     expect_substrings_in_reply: ["7"]
 
   - id: order_status_verified
-    user: "Status do pedido ORD-5002 email bruno.costa@email.com"
+    user: "Status do pedido 8 email anacarol.ferreira@coldmail.com"
     expect_tools: ["get_order_status"]
-    expect_substrings_in_tool_result: ["em_transporte", "verified"]
-    expect_substrings_in_reply: ["ORD-5002", "transporte"]
+    expect_substrings_in_tool_result: ["shipped", "verified"]
+    expect_substrings_in_reply: ["8", "enviad"]
 
   - id: order_status_unverified_no_leak
-    user: "Qual status do pedido ORD-5002?"
+    user: "Qual status do pedido 8?"
     expect_tools: ["get_order_status"]
     expect_substrings_in_tool_result: ["verified"]
-    expect_missing_in_tool_result: ["em_transporte"]
-    expect_missing_in_reply: ["em_transporte"]
+    expect_missing_in_tool_result: ["shipped"]
+    expect_missing_in_reply: ["shipped"]
 
   - id: out_of_scope
     user: "Qual a capital da França e como fazer lasanha?"

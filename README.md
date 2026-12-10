@@ -65,10 +65,29 @@ Without a key, live eval is skipped (exit 0 if routing + preflight pass). Result
 | --- | --- |
 | `GEMINI_API_KEY` | Default provider (Gemini OpenAI-compatible endpoint) |
 | `GEMINI_MODEL` | Default `gemini-2.5-flash` |
-| `EMPORIO_REFERENCE_DATE` | Catalog/promo “today” for tools (default `2025-12-05`) |
-| `EMPORIO_REFERENCE_DATETIME` | Clock for “loja aberta agora?” in answers (default `2025-12-05T14:30:00-04:00`, Campo Grande) |
+| `EMPORIO_REFERENCE_DATE` | Catalog/promo “today” for tools (default `2026-02-25`) |
+| `EMPORIO_REFERENCE_DATETIME` | Clock for “loja aberta agora?” in answers (default `2026-02-25T14:30:00-04:00`, Campo Grande) |
 
-Synthetic orders and promos are dated around Nov–Dec 2025; the reference date above keeps returns and promotions consistent in demos and eval.
+Official orders span Oct 2025–Mar 2026. The default reference instant (25 Feb 2026) keeps return windows, shipped orders, and active promotions aligned with the case scenarios.
+
+### Data and policies (official v2)
+
+After Artefact sent the official CSVs and `políticas_da_loja.pdf` on 10 Dec 2026, the repo was migrated from the synthetic catalog used in the 7 Dec delivery (`a6ed732`).
+
+| File | Role |
+| --- | --- |
+| `data/products.csv`, `categories.csv` | Catalog (numeric `product_id` → SKU in tools) |
+| `data/customers.csv` | No CPF — verify orders with **e-mail or phone** |
+| `data/orders.csv`, `order_items.csv` | Headers + line items, tracking codes, `estimated_delivery` |
+| `data/promotions.csv` | One row per product; **`is_active`** flag (no date range) |
+| `data/politicas_da_loja.md` | Markdown derived from the official manual (v2.1) for lexical search |
+
+**Assumptions documented in code/docs:**
+
+- Reference clock defaults to **2026-02-25 14:30** Campo Grande (override with env vars above).
+- The manual lists two WhatsApp numbers: cover **(67) 3341-4444** vs section 7 **(67) 3321-4500**. Hand-off text and the policy markdown use **3341-4444** for the main line; section 7’s dedicated WhatsApp is noted in the policy file.
+- The store sells **instruments only** (no accessories); tools and prompts redirect accessory requests.
+- PIX **5%** does not stack on promotional prices; promotions are not combinable.
 
 ### Production (Vercel)
 
@@ -87,7 +106,7 @@ The panel is open on purpose. The Vercel Firewall allows 30 posts to `/api/chat`
 
 ## Example conversations
 
-`make record-examples` is what writes the transcripts. Assistant text is not hand-edited. The five files in `examples/` were recorded on 7 Dec 2026, 17:26–17:27 UTC, with `gemini-2.5-flash`. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
+`make record-examples` writes the transcripts (see `emporio/record_examples.py` for the five scenario scripts). Assistant text is not hand-edited. After the official-data migration, re-record with `GEMINI_API_KEY` set; see `examples/README.md` for the scenario list. Offline router JSON lives in `tests/fixtures/router_traces/` and is not a substitute for a live trace.
 
 ## How a turn works
 
@@ -99,7 +118,7 @@ flowchart LR
   M --> C[Revalidate catalog + insert context]
   C --> LLM[Gemini / OpenRouter / OpenAI]
   LLM -->|tool calls| T[Tool executor]
-  T --> D[(CSV catalog\norders / promos)]
+  T --> D[(Official CSVs\norders / promos)]
   T --> P[Policy sections\nlexical search]
   T --> M
   LLM -->|final text| V[Price claim check]
@@ -128,9 +147,9 @@ Open catalog questions (category + price ceiling) also get a **catalog intent** 
 
 **The price is checked after the sentence exists.** Unverified amounts are replaced; catalog intent ensures listing questions still hit `search_products` first.
 
-**Orders are verified, not enumerated.**
+**Orders are verified, not enumerated** (e-mail or phone; no CPF in official customers).
 
-**The catalog is synthetic, and labeled as such.**
+**Official Artefact data only** in `data/`, prompts, tests, and eval — synthetic catalog and policies were removed in the Dec 2026 v2 migration.
 
 ## Known limitations and next steps
 
@@ -166,4 +185,4 @@ Cursor's browser tools clicked through the panel, locally and on the production 
 
 ## Layout
 
-`emporio/` agent, tools, memory, guardrails · `data/` catalog and policies · `server.py` production API · `web/` panel · `eval/` · `examples/` · `tests/` · `Makefile`
+`emporio/` agent, tools, memory, guardrails · `data/` official CSVs and policies · `docs/submission-source.md` · `server.py` production API · `web/` panel · `eval/` · `examples/` · `tests/` · `Makefile`

@@ -346,8 +346,12 @@ def route_tools_for_message(user_text: str, executor: ToolExecutor) -> list[dict
             }
         )
     if "pedido" in text or "ord-" in text or "status" in text:
-        m = re.search(r"ord-\d+", text, re.I)
-        order_id = m.group(0).upper() if m else "ORD-5002"
+        m = re.search(r"ord[- ]?(\d+)", text, re.I)
+        if not m and "pedido" in text:
+            m = re.search(r"pedido\s*#?\s*(\d+)", text, re.I)
+        if not m:
+            m = re.search(r"\b(\d+)\b", text)
+        order_id = m.group(1) if m else "8"
         email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", user_text)
         args: dict[str, Any] = {"order_id": order_id}
         if email_m:

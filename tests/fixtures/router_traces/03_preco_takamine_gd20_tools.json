@@ -7,11 +7,12 @@
     "result": {
       "ok": true,
       "found": true,
-      "sku": "VIOL-003",
-      "name": "Violão Takamine GD20-NS",
-      "price_brl": 1899.0,
-      "stock_qty": 3,
-      "in_stock": true
+      "sku": "95",
+      "name": "Takamine GD20 Dreadnought Natural",
+      "price_brl": 2199.0,
+      "stock_qty": 5,
+      "in_stock": true,
+      "status": "active"
     }
   }
 ]

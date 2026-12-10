@@ -23,8 +23,8 @@ SCENARIOS: list[dict[str, Any]] = [
         ),
         "demonstrates": (
             "Demonstra search_products em pergunta aberta, resolução de foco com pronomes, "
-            "get_product_price para modelo citado, políticas de pagamento/entrega e uso da memória "
-            "de sessão em várias voltas."
+            "get_product_price para o Takamine GD20 Dreadnought Natural, políticas de pagamento/entrega "
+            "e uso da memória de sessão em várias voltas."
         ),
         "turns": [
             "Quais opções de violões disponíveis custando até R$1000?",
@@ -38,8 +38,8 @@ SCENARIOS: list[dict[str, Any]] = [
         "slug": "02_devolucao_pedido_real",
         "title": "Devolução aplicando política a pedido real",
         "goal": (
-            "Arrependimento com verificação de pedido ORD-5001 e aplicação do prazo CDC de 7 dias "
-            "com data de referência."
+            "Arrependimento com verificação do pedido 7 e aplicação do prazo CDC de 7 dias "
+            "com a data de referência (25/02/2026)."
         ),
         "demonstrates": (
             "Caso não trivial: política de devolução + get_order_status com e-mail, prazo CDC "
@@ -47,21 +47,21 @@ SCENARIOS: list[dict[str, Any]] = [
         ),
         "turns": [
             "Me arrependi da minha compra, posso devolver meu pedido?",
-            "O pedido é ORD-5001 e meu e-mail é ana.paula@email.com",
+            "O pedido é 7 e meu e-mail é leticia.rocha@jmail.com",
         ],
     },
     {
         "slug": "03_status_pedido_verificacao",
         "title": "Status de pedido com verificação",
-        "goal": "Status de ORD-5002 sem vazar dados antes da verificação de e-mail.",
+        "goal": "Status do pedido 8 sem vazar dados antes da verificação de e-mail.",
         "demonstrates": (
             "get_order_status exige verificação: recusa com e-mail errado e libera detalhes só "
-            "após o e-mail correto."
+            "após o e-mail correto (pedido em transporte / shipped)."
         ),
         "turns": [
-            "Quero saber o status do pedido ORD-5002.",
+            "Quero saber o status do pedido 8.",
             "meu email é errado@exemplo.com",
-            "na verdade é bruno.costa@email.com",
+            "na verdade é anacarol.ferreira@coldmail.com",
         ],
     },
     {
@@ -81,13 +81,16 @@ SCENARIOS: list[dict[str, Any]] = [
     {
         "slug": "05_esgotado_alternativas_promocoes",
         "title": "Item esgotado, alternativas e promoções",
-        "goal": "Strinberg SD200 sem estoque, alternativas na faixa e promoções ativas.",
+        "goal": (
+            "Giannini GF-3D Dreadnought Sunburst sem estoque, alternativas na faixa e "
+            "promoções ativas (is_active no CSV oficial)."
+        ),
         "demonstrates": (
             "Consulta de produto esgotado, busca de alternativas com search_products e "
             "list_active_promotions."
         ),
         "turns": [
-            "Vocês têm o violão Strinberg SD200 disponível?",
+            "Vocês têm o violão Giannini GF-3D Dreadnought Sunburst disponível?",
             "tem alguma outra opção parecida na mesma faixa de preço?",
             "tem alguma promoção ativa agora?",
         ],

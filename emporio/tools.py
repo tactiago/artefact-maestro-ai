@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from emporio.data.cleaning import normalize_category, normalize_text
+from emporio.data.cleaning import normalize_category, normalize_sku, normalize_text
 from emporio.data.loaders import DataStore
 from emporio.llm import HUMAN_HANDOFF
 from emporio.policies import search_policies
@@ -21,15 +21,15 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "description": (
                 "Lista produtos do catálogo com filtros (nome, SKU, preço, estoque). "
                 "Obrigatório em buscas abertas (violões até um teto, opções, faixa de preço). "
-                "Parâmetros: category (violão, guitarra…), max_price_brl, in_stock_only. "
-                "Não peça SKU quando a pergunta já traz categoria e limite de preço."
+                "Parâmetros: category (violão, guitarra, baixo, teclado, ukulele…), max_price_brl, "
+                "in_stock_only. A loja não vende acessórios (cordas, cabos, palhetas)."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "category": {
                         "type": "string",
-                        "description": "violão | guitarra | baixo | teclado | bateria | acessório",
+                        "description": "violão | guitarra | baixo | teclado | bateria | ukulele | sopro | cordas",
                     },
                     "max_price_brl": {"type": "number", "description": "Teto de preço em reais"},
                     "in_stock_only": {
@@ -55,13 +55,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "function": {
             "name": "get_product_price",
             "description": (
-                "Preço e estoque exatos de um produto por SKU ou trecho do nome. "
+                "Preço, estoque e status de um produto por SKU (id numérico) ou trecho do nome. "
                 "Obrigatório antes de informar valor de um modelo específico."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "sku_or_name": {"type": "string", "description": "SKU (ex.: VIOL-003) ou nome"},
+                    "sku_or_name": {"type": "string", "description": "SKU (ex.: 95) ou nome do modelo"},
                 },
                 "required": ["sku_or_name"],
             },
@@ -72,19 +72,23 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "function": {
             "name": "get_order_status",
             "description": (
-                "Consulta status de um pedido. Requer order_id (ex.: ORD-5002) e "
-                "cpf_last_two OU email do cliente para verificação. "
+                "Consulta status de um pedido. Requer order_id (ex.: 8) e "
+                "email OU telefone do cliente para verificação. "
                 "Sem verificação não retorna detalhes (proteção de dados)."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "order_id": {"type": "string", "description": "Identificador do pedido"},
+                    "order_id": {"type": "string", "description": "Identificador numérico do pedido"},
+                    "email": {"type": "string", "description": "E-mail usado na compra"},
+                    "phone": {
+                        "type": "string",
+                        "description": "Telefone cadastrado (com DDD) ou últimos 4 dígitos",
+                    },
                     "cpf_last_two": {
                         "type": "string",
-                        "description": "Dois últimos dígitos do CPF (somente números)",
+                        "description": "Dois últimos dígitos do CPF (somente se existir no cadastro)",
                     },
-                    "email": {"type": "string", "description": "E-mail usado na compra"},
                 },
                 "required": ["order_id"],
             },
@@ -94,7 +98,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "list_active_promotions",
-            "description": "Promoções vigentes hoje (desconto % e categorias).",
+            "description": (
+                "Promoções ativas no sistema (is_active), com desconto % por produto. "
+                "Desconto PIX não combina com preço promocional."
+            ),
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
@@ -104,7 +111,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "name": "search_store_policies",
             "description": (
                 "Trechos das políticas: endereço, horários, pagamentos, entrega, "
-                "trocas/devoluções, garantia. Use para perguntas de POLÍTICA."
+                "trocas/devoluções, garantia, escopo (sem acessórios). Use para perguntas de POLÍTICA."
             ),
             "parameters": {
                 "type": "object",
@@ -143,8 +150,23 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 
 ORDER_LOOKUP_FAILURE = (
     "Não encontrei esse pedido com os dados informados. Confira o número do pedido "
-    "e envie os 2 últimos dígitos do CPF ou o e-mail usado na compra."
+    "e envie o e-mail ou o telefone cadastrado na compra."
 )
+
+_STORE_PHONE = "(67) 3341-4444"
+
+
+def _normalize_order_id(value: str) -> str:
+    text = normalize_text(value).upper()
+    m = re.search(r"ORD[- ]?(\d+)", text)
+    if m:
+        return m.group(1)
+    digits = re.sub(r"\D", "", text)
+    return digits or text
+
+
+def _phone_digits(value: str) -> str:
+    return re.sub(r"\D", "", normalize_text(value))
 
 
 class ToolExecutor:
@@ -183,8 +205,23 @@ class ToolExecutor:
 
     def _search_products(self, args: dict[str, Any]) -> str:
         df = self.store.products.copy()
+        if "status" in df.columns:
+            df = df[df["status"] == "active"]
         if args.get("category"):
             cat = normalize_category(args["category"])
+            if cat == "acessório":
+                return json.dumps(
+                    {
+                        "ok": True,
+                        "count": 0,
+                        "products": [],
+                        "message": (
+                            "A Empório da Música vende apenas instrumentos musicais, "
+                            "não comercializamos acessórios."
+                        ),
+                    },
+                    ensure_ascii=False,
+                )
             df = df[df["category"].str.lower() == cat.lower()]
         if args.get("max_price_brl") is not None:
             try:
@@ -207,7 +244,10 @@ class ToolExecutor:
     def _get_product_price(self, args: dict[str, Any]) -> str:
         query = self._require_str(args, "sku_or_name")
         df = self.store.products
-        match = df[df["sku"] == query.strip().upper()]
+        sku_query = normalize_sku(query)
+        match = df[df["sku"] == sku_query]
+        if match.empty and query.isdigit():
+            match = df[df["sku"] == normalize_sku(str(int(query)))]
         if match.empty:
             match = df[df["name"].str.contains(re.escape(query), case=False, na=False)]
         if match.empty:
@@ -216,6 +256,7 @@ class ToolExecutor:
                 ensure_ascii=False,
             )
         row = match.iloc[0]
+        status = str(row.get("status", "active"))
         return json.dumps(
             {
                 "ok": True,
@@ -225,12 +266,50 @@ class ToolExecutor:
                 "price_brl": float(row["price_brl"]),
                 "stock_qty": int(row["stock_qty"]),
                 "in_stock": bool(row["stock_qty"] > 0),
+                "status": status,
             },
             ensure_ascii=False,
         )
 
+    def _verify_customer(self, cust: pd.Series, args: dict[str, Any]) -> bool:
+        email = str(args.get("email", "")).strip().lower()
+        if email and cust["email"] == email:
+            return True
+        phone_arg = _phone_digits(str(args.get("phone", "")))
+        cust_phone = _phone_digits(str(cust["phone"]))
+        if phone_arg and cust_phone:
+            if phone_arg == cust_phone or cust_phone.endswith(phone_arg[-4:]):
+                return True
+        cpf_two = re.sub(r"\D", "", str(args.get("cpf_last_two", "")))
+        cpf = str(cust.get("cpf", ""))
+        if cpf_two and len(cpf) >= 2 and cpf[-2:] == cpf_two[-2:]:
+            return True
+        return False
+
+    def _order_line_items(self, order_id: str) -> list[dict[str, Any]]:
+        items_df = self.store.order_items
+        if items_df.empty:
+            return []
+        lines = items_df[items_df["order_id"] == order_id]
+        out: list[dict[str, Any]] = []
+        products = self.store.products.set_index("sku")
+        for _, line in lines.iterrows():
+            sku = line["sku"]
+            prod = products.loc[sku] if sku in products.index else None
+            name = prod["name"] if prod is not None else sku
+            unit_price = float(prod["price_brl"]) if prod is not None else None
+            out.append(
+                {
+                    "sku": sku,
+                    "name": name,
+                    "quantity": int(line["quantity"]),
+                    "unit_price_brl": unit_price,
+                }
+            )
+        return out
+
     def _get_order_status(self, args: dict[str, Any]) -> str:
-        order_id = self._require_str(args, "order_id").upper()
+        order_id = _normalize_order_id(self._require_str(args, "order_id"))
         orders = self.store.orders[self.store.orders["order_id"] == order_id]
         if orders.empty:
             return json.dumps(
@@ -245,50 +324,51 @@ class ToolExecutor:
                 ensure_ascii=False,
             )
         cust = customer.iloc[0]
-        verified = False
-        cpf_two = re.sub(r"\D", "", str(args.get("cpf_last_two", "")))
-        email = str(args.get("email", "")).strip().lower()
-        if cpf_two and len(cust["cpf"]) >= 2 and cust["cpf"][-2:] == cpf_two[-2:]:
-            verified = True
-        if email and cust["email"] == email:
-            verified = True
-        if not verified:
-            # Same message whether order exists or verification failed (no enumeration).
+        if not self._verify_customer(cust, args):
             return json.dumps(
                 {"ok": True, "verified": False, "message": ORDER_LOOKUP_FAILURE},
                 ensure_ascii=False,
             )
-        product = self.store.products[self.store.products["sku"] == order["sku"]]
-        prod_name = product.iloc[0]["name"] if not product.empty else order["sku"]
-        return json.dumps(
-            {
-                "ok": True,
-                "verified": True,
-                "order_id": order_id,
-                "status": order["status"],
-                "order_date": order["order_date"],
-                "item": prod_name,
-                "quantity": int(order["quantity"]),
-                "line_total_brl": float(order["line_total_brl"]),
-            },
-            ensure_ascii=False,
-        )
+        items = self._order_line_items(order_id)
+        payload: dict[str, Any] = {
+            "ok": True,
+            "verified": True,
+            "order_id": order_id,
+            "status": order["status"],
+            "order_date": order["order_date"],
+            "total_brl": float(order.get("total_brl", 0) or 0),
+            "payment_method": order.get("payment_method", ""),
+            "tracking_code": order.get("tracking_code", ""),
+            "estimated_delivery": order.get("estimated_delivery", ""),
+            "items": items,
+        }
+        if len(items) == 1:
+            payload["item"] = items[0]["name"]
+            payload["quantity"] = items[0]["quantity"]
+        return json.dumps(payload, ensure_ascii=False)
 
     def _list_active_promotions(self, args: dict[str, Any]) -> str:
         promos = []
+        products = self.store.products.set_index("sku")
         for _, row in self.store.promotions.iterrows():
-            start = pd.to_datetime(row["start_date"]).date()
-            end = pd.to_datetime(row["end_date"]).date()
-            if start <= self.today <= end:
-                promos.append(
-                    {
-                        "promo_id": row["promo_id"],
-                        "title": row["title"],
-                        "discount_percent": int(row["discount_percent"]),
-                        "categories": row["categories"],
-                        "valid_until": str(end),
-                    }
-                )
+            if "is_active" in row.index and not bool(row["is_active"]):
+                continue
+            if "start_date" in row.index and "end_date" in row.index and "is_active" not in row.index:
+                start = pd.to_datetime(row["start_date"]).date()
+                end = pd.to_datetime(row["end_date"]).date()
+                if not (start <= self.today <= end):
+                    continue
+            sku = str(row.get("product_id", ""))
+            name = products.loc[sku]["name"] if sku and sku in products.index else sku
+            promos.append(
+                {
+                    "promo_id": row["promo_id"],
+                    "title": row["title"],
+                    "discount_percent": int(row["discount_percent"]),
+                    "product_sku": sku,
+                    "product_name": name,
+                }
+            )
         return json.dumps(
             {"ok": True, "count": len(promos), "promotions": promos},
             ensure_ascii=False,
@@ -311,7 +391,7 @@ class ToolExecutor:
                 "customer_summary": summary or None,
                 "handoff": HUMAN_HANDOFF,
                 "channels": {
-                    "phone": "(67) 3041-5500 ramal 2",
+                    "phone": f"{_STORE_PHONE}",
                     "email": "contato@emporiodamusica.com.br",
                 },
             },

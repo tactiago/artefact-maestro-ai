@@ -1,4 +1,4 @@
-"""Fixed reference clock for synthetic data (eval, demos, store-hours answers)."""
+"""Fixed reference clock for demos, eval, and store-hours answers."""
 
 from __future__ import annotations
 
@@ -8,13 +8,16 @@ from zoneinfo import ZoneInfo
 
 _STORE_TZ = ZoneInfo("America/Campo_Grande")
 
+# Default aligns with official orders (Feb–Mar 2026); override via env.
+_DEFAULT_DT = "2026-02-25T14:30:00-04:00"
+
 
 def reference_datetime() -> datetime:
-    raw = os.getenv("EMPORIO_REFERENCE_DATETIME", "2025-12-05T14:30:00-04:00")
+    raw = os.getenv("EMPORIO_REFERENCE_DATETIME", _DEFAULT_DT)
     try:
         return datetime.fromisoformat(raw).astimezone(_STORE_TZ)
     except ValueError:
-        return datetime(2025, 12, 5, 14, 30, tzinfo=_STORE_TZ)
+        return datetime(2026, 2, 25, 14, 30, tzinfo=_STORE_TZ)
 
 
 def reference_date() -> date:
@@ -25,7 +28,7 @@ def reference_date() -> date:
 
 
 def store_open_status(when: datetime | None = None) -> dict[str, str]:
-    """Whether the physical store is open at the reference instant."""
+    """Whether the physical store is open at the reference instant (official hours)."""
     moment = (when or reference_datetime()).astimezone(_STORE_TZ)
     weekday = moment.weekday()
     minutes = moment.hour * 60 + moment.minute
@@ -35,17 +38,17 @@ def store_open_status(when: datetime | None = None) -> dict[str, str]:
             "detail": "Domingo e feriados a loja permanece fechada.",
         }
     if weekday == 5:
-        if 9 * 60 <= minutes < 14 * 60:
-            return {"status": "aberta", "detail": "Sábado: funcionamos das 9h às 14h."}
+        if 9 * 60 <= minutes < 13 * 60:
+            return {"status": "aberta", "detail": "Sábado: funcionamos das 9h às 13h."}
         return {
             "status": "fechada",
-            "detail": "Hoje é sábado e estamos fora do horário (9h–14h).",
+            "detail": "Hoje é sábado e estamos fora do horário (9h–13h).",
         }
-    if 9 * 60 <= minutes < 19 * 60:
-        return {"status": "aberta", "detail": "Segunda a sexta: horário de 9h às 19h."}
+    if 9 * 60 <= minutes < 18 * 60:
+        return {"status": "aberta", "detail": "Segunda a sexta: horário de 9h às 18h."}
     return {
         "status": "fechada",
-        "detail": "Segunda a sexta atendemos das 9h às 19h.",
+        "detail": "Segunda a sexta atendemos das 9h às 18h.",
     }
 
 

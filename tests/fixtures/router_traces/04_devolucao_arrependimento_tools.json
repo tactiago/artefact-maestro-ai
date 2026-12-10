@@ -9,13 +9,13 @@
       "results": [
         {
           "section": "Trocas, devoluções e arrependimento",
-          "score": "56",
-          "excerpt": "### Compras pelo site (e-commerce)\n\nConforme o **Código de Defesa do Consumidor (CDC)**, você tem **7 (sete) dias corridos** a contar do recebimento para exercer o **direito de arrependimento**, sem necessidade de justificativa. O produto deve estar em perfeitas condições, com acessórios e embalagem original quando possível. Reembolso em até 10 dias úteis após chegada e conferência na loja.\n\n### Compras na loja física\n\nTrocas por **defeito de fabricação** em até **90 dias** (garantia legal), mediante laudo ou avaliação. Trocas por **insatisfação** (ex.: cordas diferentes do esperado) seguem política comercial: **7 dias** com nota fiscal, produto sem uso intenso. **Não há devolução em dinheiro** para compras presenciais — apenas crédito na loja ou troca por outro item.\n\n### Como solicitar devolução online\n\n1. Envie e-mail para **sac@emporiodamusica.com.br** com número do pedido e motivo.\n2. Aguarde autorização e instruções de envio.\n3. Após recebimento e vistoria, processamos reembolso no mesmo meio de pagamento quando possível."
+          "score": "57",
+          "excerpt": "### Direito de arrependimento (compras online)\n\nConforme o **Código de Defesa do Consumidor (CDC)**, o cliente pode solicitar devolução em até **7 (sete) dias corridos** após o **recebimento** do produto, sem justificativa.\n\n- Produto na embalagem original, sem sinais de uso, com acessórios e manuais.\n- Reembolso na mesma forma de pagamento em até **10 dias úteis**.\n- **Frete de devolução por conta da loja** em caso de arrependimento.\n\n### Trocas por defeito\n\n- Defeito de fabricação: troca em até **30 dias corridos** após a compra.\n- Após 30 dias, acionar a garantia com o fabricante (a loja pode intermediar).\n- Mau uso, quedas, umidade excessiva ou modificações não autorizadas não são cobertos.\n\n### Trocas por preferência\n\n- Até **7 dias**, mediante disponibilidade; produto em perfeito estado e embalagem original.\n- Diferença de valor cobrada ou reembolsada conforme o caso.\n\n### Itens não elegíveis\n\n- Personalização ou ajustes sob encomenda.\n- Liquidação com aviso de “venda final”.\n- Boquilhas de sopro (higiene)."
         },
         {
           "section": "Entrega e retirada",
           "score": "50",
-          "excerpt": "- **Retirada na loja:** sem custo; pedido liberado após confirmação de pagamento.\n- **Entrega Campo Grande:** 2–5 dias úteis (frete calculado no checkout).\n- **Demais regiões:** via transportadoras parceiras; prazo informado no checkout."
+          "excerpt": "### Campo Grande (região metropolitana)\n\n- **Frete grátis** para pedidos acima de **R$ 500,00**.\n- Abaixo de R$ 500,00: taxa fixa de **R$ 35,00**.\n- Prazo: **1 a 3 dias úteis**, por motoboy próprio; contato por telefone antes da entrega.\n\n### Outras cidades\n\nEnvios via **Correios (PAC e SEDEX)** e **Jadlog**:\n\n| Modalidade | Prazo estimado |\n|------------|----------------|\n| PAC (Correios) | 5 a 12 dias úteis |\n| SEDEX (Correios) | 2 a 5 dias úteis |\n| Jadlog (.package) | 3 a 8 dias úteis |\n\nFrete calculado por CEP, peso e dimensões. Grandes volumes (baterias acústicas, pianos digitais, contrabaixos) podem exigir cotação individual. Todos os envios incluem seguro; em caso de avaria, recusar o recebimento e contatar a loja.\n\n### Código de rastreamento\n\nEnviado por e-mail e WhatsApp ao despachar. Formato típico: **BR** + 9 caracteres alfanuméricos + **BR** (ex.: BR4K7M2X9P1BR). Consulta nos sites dos Correios ou Jadlog."
         }
       ]
     }
@@ -23,12 +23,12 @@
   {
     "tool": "get_order_status",
     "args": {
-      "order_id": "ORD-5002"
+      "order_id": "8"
     },
     "result": {
       "ok": true,
       "verified": false,
-      "message": "Não encontrei esse pedido com os dados informados. Confira o número do pedido e envie os 2 últimos dígitos do CPF ou o e-mail usado na compra."
+      "message": "Não encontrei esse pedido com os dados informados. Confira o número do pedido e envie o e-mail ou o telefone cadastrado na compra."
     }
   }
 ]

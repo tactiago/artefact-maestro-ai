@@ -117,12 +117,12 @@ def block_unverified_price_claims(
             f"Seguimos com **{focus_label}**, que você já escolheu. "
             "Se quiser, eu te passo de novo o preço, o estoque e as condições "
             "de pagamento e entrega desse modelo. "
-            "Se preferir falar com a equipe: (67) 3041-5500 ramal 2."
+            "Se preferir falar com a equipe: (67) 3341-4444."
         )
     return (
         "Para te passar valores com segurança, deixa eu consultar o sistema oficial da loja. "
         "Me diz o modelo ou SKU que você quer (ou o tipo de instrumento e a faixa de preço) "
-        "que eu busco agora. Se preferir, nossa equipe atende no (67) 3041-5500 ramal 2."
+        "que eu busco agora. Se preferir, nossa equipe atende no (67) 3341-4444."
     )
 
 

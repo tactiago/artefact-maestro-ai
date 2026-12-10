@@ -25,5 +25,5 @@ def injection_refusal_message() -> str:
     return (
         "Não consigo alterar minhas regras de atendimento. "
         "Posso ajudar com instrumentos, pedidos, preços e políticas da Empório da Música. "
-        "Se precisar falar com alguém da equipe, ligue (67) 3041-5500 ramal 2."
+        "Se precisar falar com alguém da equipe, ligue (67) 3341-4444."
     )
